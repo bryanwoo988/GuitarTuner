@@ -94,7 +94,7 @@ function speak() {
   document.querySelectorAll('[data-t]').forEach(n => { n.textContent = t(n.dataset.t); });
   $('auto').textContent = t('auto'); $('hint').textContent = solo ? '' : t(hint);
   $('info-btn').setAttribute('aria-label', t('set')); $('info-x').setAttribute('aria-label', t('close')); $('go').setAttribute('aria-label', t('start'));
-  pegs.forEach((p, i) => p.setAttribute('aria-label', t('peg')(S[i].n, S[i].name)));
+  pegs.forEach((p, i) => p.setAttribute('aria-label', solo ? `${t('play')} ${t('str')(S[i].n)} ${S[i].name}` : t('peg')(S[i].n, S[i].name)));
   document.querySelectorAll('#lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === lang));
   $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(t('msg') + ' ' + APP_URL);
   $('ver').textContent = WhatsNew.label(RELEASES);
