@@ -19,10 +19,10 @@ p.onload = () => { const w = p.contentWindow; let mine = null, dings = 0;
     const pluck = () => { const n = c.createBufferSource(); n.buffer = b; n.connect(out); n.start(); }; pluck(); setInterval(pluck, 2000); }
   return out.stream; }; };
 p.src = '../';
-/* ?pages=home,rhymes,chord:C&lang=en shows learning pages side by side, whole, at phone width. tuner, solo, solo:1 and info show the main screen and its settings; w and h take any size, z=.5 shrinks the picture */
+/* ?pages=home,rhymes,chord:C&lang=en shows learning pages side by side, whole, at phone width. tuner, read:low, read:ok, read:play, solo and info show the main screen and its settings; w and h take any size, z=.5 shrinks the picture */
 if (q.get('pages')) { p.remove(); document.body.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px 0;align-items:start';
   q.get('pages').split(',').forEach(name => { const f = document.createElement('iframe'), [k, arg] = name.split(':'); f.width = q.get('w') || 390; f.height = q.get('h') || 1240; const z = +q.get('z') || 1; f.style.cssText = `margin:0 ${4 - f.width * (1 - z)}px ${-f.height * (1 - z)}px 4px;transform-origin:0 0;transform:scale(${z})`; f.inert = !q.get('use');
-    f.onload = () => { const d = f.contentDocument, tap = s => d.querySelector(s).click(); if (k === 'info') tap('#info-btn'); else if (k === 'solo') { tap('#solo'); if (arg) tap(`.peg:nth-child(${arg})`); } else if (k !== 'tuner') { tap('#book'); if (k === 'chord') { tap('[data-go=chords]'); tap(`[data-arg=${arg}]`); } else if (k !== 'home') tap(`[data-go=${k}]`); }
+    f.onload = () => { const d = f.contentDocument, tap = s => d.querySelector(s).click(); if (k === 'info') tap('#info-btn'); else if (k === 'read') { d.body.dataset.state = arg; d.getElementById('letter').textContent = 'A'; d.getElementById('num').textContent = '5 弦'; d.getElementById('word').textContent = arg === 'ok' ? '准了' : arg === 'play' ? '标准音' : '拧紧'; if (arg === 'play') tap('#solo'), d.body.dataset.state = 'play'; } else if (k === 'solo') { tap('#solo'); if (arg) tap(`.peg:nth-child(${arg})`); } else if (k !== 'tuner') { tap('#book'); if (k === 'chord') { tap('[data-go=chords]'); tap(`[data-arg=${arg}]`); } else if (k !== 'home') tap(`[data-go=${k}]`); }
       if (k === 'change' && arg) tap('[data-v=nylon]');
       ['l', 'r'].forEach(e => { if (q.get('side')) d.documentElement.style.setProperty('--' + e, q.get('side') + 'px'); });     // &side=59: a phone on its side
       if (q.get('bot')) d.documentElement.style.setProperty('--b', q.get('bot') + 'px');

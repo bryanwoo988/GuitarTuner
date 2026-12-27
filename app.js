@@ -2,7 +2,7 @@
 'use strict';
 const APP_URL = 'https://bryanwoo988.github.io/GuitarTuner/';
 const RELEASES = [
-  { v: '1.4.0', date: '2026-12-27', at: '2026-12-27T12:00:00Z', notes: {
+  { v: '1.4.1', date: '2026-12-27', at: '2026-12-27T12:06:00Z', notes: {
     zh: ['新增「只听标准音」开关：开了，点一下弦就出声；关了，照常调音', '手机横放、iPad 和电脑都有自己的排法'],
     en: ['New switch, Notes only: on, one tap on a string plays its note; off, tune as usual', 'Phone on its side, iPad and computer each have their own layout'],
     ms: ['Suis baharu, Nada sahaja: hidup, tekan sekali untuk dengar nada; mati, tala seperti biasa', 'Telefon melintang, iPad dan komputer ada susun atur sendiri'] } },
