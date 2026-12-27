@@ -100,10 +100,12 @@ dialog[open]{animation:up .25s ease}
 #learn{position:fixed;inset:0;z-index:5;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:#1a110d radial-gradient(120% 60% at 50% 0,var(--bg2),var(--bg) 80%) no-repeat;animation:fadein .2s}
 #learn[hidden]{display:none}
 @keyframes fadein{from{opacity:0}}
-.bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;padding:calc(var(--t) + 12px) 18px 10px;background:linear-gradient(#251811 70%,rgba(37,24,17,0))}
+.bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;padding:calc(var(--t) + 12px) 18px 6px;background:#251811}
+/* solid right down to its edge, then a short fade, so nothing shows through behind the title */
+.bar::after{content:"";position:absolute;left:0;right:0;top:100%;height:12px;background:linear-gradient(#251811,rgba(37,24,17,0));pointer-events:none}
 .bar h1{flex:1;margin:0 44px 0 0;text-align:center;font-size:20px;font-weight:700}
 #learn small{font-weight:600;color:var(--dim);font-size:.74em;letter-spacing:0}
-#page{width:min(100%,460px);margin:0 auto;padding:6px 20px calc(var(--b) + 28px)}
+#page{width:min(100%,460px);margin:0 auto;padding:12px 20px calc(var(--b) + 28px)}
 #page>svg,.panel>svg,.pat>svg{display:block;width:100%;height:auto}
 #page svg{stroke-linecap:round;overflow:visible}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}

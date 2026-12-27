@@ -94,33 +94,32 @@ const Learn = (() => {
   };
 
   /* ---------- sound ---------- */
-  let playing = [], marks = [], turn = 0, loop = 0;
+  let quiet = null, marks = [], turn = 0, loop = 0;
   const cache = {};
   const kept = (key, make) => cache[key] || (cache[key] = make());
-  const strumWave = (chord, capo, up, rate) => kept([chord, capo, up, rate].join(), () => {
+  const strumWave = (chord, capo, up) => kept([chord, capo, up].join(), () => {
     let f = Y.midis(chord, capo).filter(m => m !== null).map(Pitch.hz); if (up) f = f.slice(-4).reverse();
-    return Tones.strum(f, rate, up ? .012 : .022, up ? 1.6 : 2.6);
+    return Tones.strum(f, RATE, up ? .012 : .022, up ? 1.6 : 2.6);
   });
-  const noteWave = (midi, rate) => kept('n' + midi + ',' + rate, () => Tones.note(Pitch.hz(midi), rate, 2.2));
-  function hush() { turn++; playing.forEach(f => f()); playing = []; cancelAnimationFrame(loop); marks.forEach(m => m.el.forEach(e => e.classList.remove('hot'))); marks = []; page.querySelectorAll('.playing').forEach(b => b.classList.remove('playing')); }
-  /* events: { at, wave(rate), vol, cut, el } — cut stops the sound before it, el lights up while it sounds */
-  function play(make, btn, end) {
-    hush(); const mine = turn, c = audioCtx(); if (!c) return;
-    c.resume().then(() => {
+  const noteWave = midi => kept('n' + midi, () => Tones.note(Pitch.hz(midi), RATE, 2.2));
+  function hush() { turn++; if (quiet) quiet(); quiet = null; cancelAnimationFrame(loop); marks.forEach(m => m.el.forEach(e => e.classList.remove('hot'))); marks = []; page.querySelectorAll('.playing').forEach(b => b.classList.remove('playing')); }
+  /* events: { at, wave, vol, cut, el } — cut stops the sound before it, el lights up while it sounds.
+     The lights follow the sound that is really playing, so they stand still if it does not. */
+  function play(ev, btn, end) {
+    hush(); const mine = turn, p = playOut(Tones.mix(ev, RATE, end), hush); quiet = p.stop;
+    if (btn) btn.classList.add('playing');
+    p.ready.then(() => {
       if (mine !== turn) return;
-      const ev = make(c.sampleRate), t0 = c.currentTime + .06;
-      ev.forEach((e, i) => { const nx = ev.slice(i + 1).find(n => n.cut); if (e.wave) playing.push(sound(c, e.wave, t0 + e.at, e.vol, e.cut && nx ? t0 + nx.at : 0)); });
-      marks = ev.filter(e => e.el).map(e => ({ on: t0 + e.at, el: [].concat(e.el).filter(Boolean) }));
-      if (btn) btn.classList.add('playing');
-      const step = () => { if (mine !== turn) return; const n = c.currentTime; if (n > t0 + end) return hush();
-        let k = -1; marks.forEach((m, i) => { if (n >= m.on) k = i; });
+      marks = ev.filter(e => e.el).map(e => ({ on: e.at, el: [].concat(e.el).filter(Boolean) }));
+      const step = () => { if (mine !== turn) return; const n = p.time(); let k = -1;
+        marks.forEach((m, i) => { if (n >= m.on) k = i; });
         marks.forEach((m, i) => { if (i !== k) m.el.forEach(e => { if (k < 0 || !marks[k].el.includes(e)) e.classList.remove('hot'); }); }); if (k >= 0) marks[k].el.forEach(e => e.classList.add('hot'));
         loop = requestAnimationFrame(step); };
       loop = requestAnimationFrame(step);
-    }, () => {});
+    }, () => { if (mine === turn) hush(); });
   }
-  const chime = (chord, capo, btn) => play(r => [{ at: 0, wave: strumWave(chord, capo || 0, false, r) }], btn, 2.5);
-  const pluck = (midi, el) => play(r => [{ at: 0, wave: noteWave(midi, r), el }], null, 1.4);
+  const chime = (chord, capo, btn) => play([{ at: 0, wave: strumWave(chord, capo || 0, false) }], btn, 2.5);
+  const pluck = (midi, el) => play([{ at: 0, wave: noteWave(midi), el }], null, 1.4);
 
   /* ---------- pages ---------- */
   const root = $('learn'), page = $('page');
@@ -176,7 +175,7 @@ const Learn = (() => {
         seg(t('speed').map((s, i) => [i, s]), keep.bpm, 'bpm') + `<p class="note mid">${t('swing')}</p>` +
         `<button class="btn main big" id="hear" type="button">${SPK}<span class="a">${t('hear')}</span><span class="b">${t('stop')}</span></button><p class="note mid">${t('hold')}</p>`;
       const go = () => { const half = 60 / [60, 80, 100][keep.bpm] / 2, pat = Y.STRUMS[keep.pat], els = [...page.querySelectorAll(`.pat[data-p="${keep.pat}"] .slot`)];
-        play(r => { const ev = []; for (let k = 0; k < 32; k++) { const ch = pat[k % 8]; ev.push(ch === '_' ? { at: k * half, el: els[k % 8] } : { at: k * half, el: els[k % 8], cut: true, vol: ch === 'U' ? .6 : k % 4 ? .8 : 1, wave: strumWave('C', 0, ch === 'U', r) }); } return ev; }, $('hear'), 32 * half); };
+        const ev = []; for (let k = 0; k < 32; k++) { const ch = pat[k % 8]; ev.push(ch === '_' ? { at: k * half, el: els[k % 8] } : { at: k * half, el: els[k % 8], cut: true, vol: ch === 'U' ? .6 : k % 4 ? .8 : 1, wave: strumWave('C', 0, ch === 'U') }); } play(ev, $('hear'), 32 * half); };
       on('.pat', e => { keep.pat = +e.dataset.p; page.querySelectorAll('.pat').forEach(x => x.setAttribute('aria-pressed', x === e)); go(); });
       pick('bpm', v => { keep.bpm = +v; page.querySelectorAll('[data-name=bpm] .chip').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === v)); });
       on('#hear', e => (e.classList.contains('playing') ? hush() : go()));
@@ -193,7 +192,7 @@ const Learn = (() => {
         row(line(8, 42, 92, 42, BRONZE, 3) + dot(50, 42, 20, BR) + word(50, 42, 3, 23, DK, 800), t('t2') + en('Fret'), t('t2b')) +
         row(box(32, 3, 36, 78, 18, WOOD) + [1, 0, 2].map((n, i) => word(50, 21 + i * 21, n, 18)).join(''), t('t3'), t('t3b')) + btnHear(t('follow'));
       const els = [...page.querySelectorAll('.slot')];
-      on('#hear', e => play(r => Y.TAB.map(([s, f], k) => ({ at: k * .6, wave: noteWave(Y.OPEN[6 - s] + f, r), vol: .8, cut: true, el: els[k] })).concat({ at: 2.7, cut: true, el: els[4], wave: kept('tab' + r, () => Tones.strum(Y.TAB.map(([s, f]) => Pitch.hz(Y.OPEN[6 - s] + f)), r, .004, 2.6)) }), e, 5));
+      on('#hear', e => play(Y.TAB.map(([s, f], k) => ({ at: k * .6, wave: noteWave(Y.OPEN[6 - s] + f), vol: .8, cut: true, el: els[k] })).concat({ at: 2.7, cut: true, el: els[4], wave: kept('tab', () => Tones.strum(Y.TAB.map(([s, f]) => Pitch.hz(Y.OPEN[6 - s] + f)), RATE, .004, 2.6)) }), e, 5));
     },
     notes() {
       const X = i => 62 + i * 54, q = 45.5, top = 62; let o = box(40, top, 314, q * 12, 8, '#2f1f16');

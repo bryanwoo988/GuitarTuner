@@ -2,6 +2,10 @@
 'use strict';
 const APP_URL = 'https://bryanwoo988.github.io/GuitarTuner/';
 const RELEASES = [
+  { v: '1.2.1', date: '2026-12-27', at: '2026-12-27T11:20:00Z', notes: {
+    zh: ['小书本里的声音换了播放方式，避免按了没有声音', '往下滑时，标题不再和内容叠在一起'],
+    en: ['Sounds in the book are played a different way, so a press should not stay silent', 'The title no longer overlaps the page when you scroll'],
+    ms: ['Bunyi dalam buku dimainkan dengan cara lain, supaya tidak senyap apabila ditekan', 'Tajuk tidak lagi bertindih dengan kandungan apabila ditatal'] } },
   { v: '1.2.0', date: '2026-12-27', at: '2026-12-27T10:42:00Z', notes: {
     zh: ['新增：吉他知识，点右上角的小书本', '一共八页：吉他部位、口诀、和弦、刷弦节奏、六线谱、音名、变调夹、换弦'],
     en: ['New: guitar basics, behind the small book at the top right', 'Eight pages: guitar parts, memory tricks, chords, strumming, tab, note names, capo, changing strings'],
@@ -53,7 +57,7 @@ let hint = 'start', locked = null, active = null;
 S.forEach((s, i) => {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'peg'; b.innerHTML = '<i>' + s.name + '</i>';
-  b.onclick = () => { if (tone.long) { tone.long = false; return; } stopTone(); setLock(locked === i ? null : i); if (!mic.on) startMic(); };
+  b.onclick = () => { if (tone.long) { tone.long = false; if (tone.due !== null) playTone(tone.due); return; } stopTone(); setLock(locked === i ? null : i); if (!mic.on) startMic(); };
   // a short tap listens for this string only; holding it plays the string's right note
   b.onpointerdown = () => { tone.long = false; tone.due = null; clearTimeout(tone.wait); tone.down = true; tone.wait = setTimeout(() => { tone.long = true; playTone(i); }, 380); };
   b.onpointerup = () => { clearTimeout(tone.wait); tone.down = false; if (tone.due !== null) playTone(tone.due); };   // iPhone may only allow sound once the finger lifts
@@ -129,35 +133,40 @@ function ding(now) {
   deaf = now + DEAF_MS;
   try { sound(mic.ctx, Tones.ding(mic.ctx.sampleRate)); } catch (e) {}
 }
-function sound(c, w, at, vol, until) {
+function sound(c, w) {                             // through the microphone's own sound engine, while it is on
   const b = c.createBuffer(1, w.length, c.sampleRate), n = c.createBufferSource(), v = c.createGain();
-  b.getChannelData(0).set(w); n.buffer = b; n.connect(v); v.connect(c.destination); if (vol) v.gain.value = vol; n.start(at || 0);
-  if (until) { v.gain.setTargetAtTime(0, until, .012); n.stop(until + .1); }
-  return () => { v.gain.cancelScheduledValues(0); v.gain.setTargetAtTime(0, c.currentTime, .015); n.stop(c.currentTime + .1); };     // faded out, so it does not click
+  b.getChannelData(0).set(w); n.buffer = b; n.connect(v); v.connect(c.destination); n.start(0);
+  return () => { v.gain.setTargetAtTime(0, c.currentTime, .015); n.stop(c.currentTime + .1); };     // faded out, so it does not click
 }
-function audioCtx() {                              // the microphone's own sound engine when it is on, else one just for playing
-  if (mic.ctx) return mic.ctx;
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}      // so the iPhone's silent switch does not mute it
-  try { return tone.out = tone.out || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+/* With the microphone off, sounds go through the page's <audio>, the way a song would. On an iPhone
+   the silent switch mutes the sound engine (Web Audio) when the microphone is off, and that engine can
+   also fall silent after the microphone has been on, with its clock still running. */
+const RATE = 44100, out = { el: $('out'), id: 0, url: null, over: null };
+out.el.onpause = out.el.onended = () => { const f = out.over; if (f && out.el.paused) { out.over = null; f(); } };       // it ended, or the phone stopped it
+document.addEventListener('click', () => out.el.load(), { once: true, capture: true });       // a first tap lets it play later, when a long press has no tap of its own yet
+function playOut(wave, over) {
+  const el = out.el, id = ++out.id, old = out.url;
+  out.over = null; el.src = out.url = URL.createObjectURL(new Blob([Tones.wav(wave, RATE)], { type: 'audio/wav' }));
+  if (old) URL.revokeObjectURL(old);
+  const mine = () => id === out.id, ready = el.play().then(() => { if (mine()) out.over = over; });
+  return { ready, time: () => el.currentTime, stop: () => { if (mine()) { out.id++; out.over = null; el.pause(); } } };
 }
 
 /* ---------- the right note ----------
    While the phone plays, the tuner does not listen at all, or it would tune the phone. */
-const tone = { i: null, due: null, long: false, down: false, wait: 0, quiet: null, end: 0, out: null, waves: {} };
+const tone = { i: null, due: null, long: false, down: false, wait: 0, quiet: null, end: 0, waves: {} };
 function playTone(i) {
-  const c = audioCtx(); if (!c) return;
-  const begin = () => {
-    if (tone.due !== i) return;
+  const c = mic.ctx, rate = c ? c.sampleRate : RATE, key = i + ':' + rate, wave = tone.waves[key] = tone.waves[key] || Tones.note(S[i].freq, rate);
+  const begin = quiet => {
+    if (tone.due !== i) return quiet();
     stopTone();
-    const key = i + ':' + c.sampleRate;
-    try { tone.quiet = sound(c, tone.waves[key] = tone.waves[key] || Tones.note(S[i].freq, c.sampleRate)); } catch (e) { return; }
-    const now = performance.now();
-    Object.assign(tone, { i, end: now + 4000 }); deaf = Infinity; shown = null; rung = false; target = 0; tracker.reset();
+    Object.assign(tone, { i, quiet, end: performance.now() + 4000 }); deaf = Infinity; shown = null; rung = false; target = 0; tracker.reset();
     state('play'); mark(i); $('letter').textContent = S[i].name; $('num').textContent = t('str')(S[i].n);
     $('word').textContent = t('play'); $('cents').textContent = '';
   };
   tone.due = i;
-  if (c.state === 'running') begin(); else c.resume().then(begin, () => {});
+  if (!c) { const p = playOut(wave, stopTone); p.ready.then(() => begin(p.stop), () => {}); }      // refused: still due, so lifting the finger tries again
+  else if (c.state === 'running') begin(sound(c, wave)); else c.resume().then(() => { if (tone.due === i) begin(sound(c, wave)); }, () => {});
 }
 function stopTone() {
   tone.due = null;
@@ -196,8 +205,9 @@ function drawStrings(now) {
 /* ---------- microphone ---------- */
 const mic = { on: false, busy: false, want: false, ctx: null, stream: null, an: null, buf: null, awake: null };
 async function startMic() {
+  if (mic.busy) mic.want = true;
   if (mic.on || mic.busy) return;
-  stopTone(); try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) {}
+  stopTone();
   mic.busy = true; mic.want = true;
   let ctx, stream;
   try {
@@ -214,7 +224,7 @@ async function startMic() {
     Object.assign(mic, { on: true, ctx, stream, an, buf: new Float32Array(an.fftSize) });
     stream.getAudioTracks()[0].addEventListener('ended', () => { if (mic.stream === stream) stopMic('start'); });
     tracker.reset(); shown = null; deaf = 0; state('wait'); keepAwake();
-    if (document.hidden) stopMic('start', true);
+    if (document.hidden) stopMic('start', true); else if (!mic.want) stopMic('start');       // the book was opened meanwhile
   } catch (e) {
     if (stream) stream.getTracks().forEach(k => k.stop());
     if (ctx) ctx.close().catch(() => {});
