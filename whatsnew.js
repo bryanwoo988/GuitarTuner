@@ -1,4 +1,4 @@
-/* whatsnew.js — the "what's new" sheet shared by Bryan Woo's apps.
+/* whatsnew.js — the "what's new" sheet.
 
    After an update lands, the first launch shows a sheet with each new
    version, its date and what changed, so nobody has to guess whether the

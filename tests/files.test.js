@@ -15,4 +15,8 @@ test('all three languages say the same things', () => {
   const T = new Function(app.match(/const T = \{[\s\S]*?\n\};/)[0] + 'return T')();
   assert.deepEqual(Object.keys(T.zh), Object.keys(T.en)); assert.deepEqual(Object.keys(T.zh), Object.keys(T.ms));
 });
-test('the link home is in the page itself', () => assert.match(html, /<a href="https:\/\/woobrothers\.my\/">/));
+test('a personal app: no brand, no visit counter, nothing loaded from other sites', () => {
+  for (const f of ['index.html', 'app.js', 'style.css', 'sw.js', 'whatsnew.js', 'manifest.webmanifest', 'icon.svg', 'README.md'])
+    assert.doesNotMatch(read(f), /woo\s*bro|goatcounter|gc\.zgo/i, f);
+  assert.doesNotMatch(html, /<(?:script|link|img)[^>]+(?:src|href)="https?:/);
+});

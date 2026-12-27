@@ -86,7 +86,7 @@ dialog[open]{animation:up .25s ease}
 .btn.main{background:var(--brass);color:#2a1808}
 .two{display:flex;gap:10px;margin-top:10px}
 .line{margin-top:18px}
-.link,.more-apps a{color:var(--brass);font-weight:600;text-decoration:none;padding:8px 2px}
+.link{color:var(--brass);font-weight:600;text-decoration:none;padding:8px 2px}
 
 @media (max-height:560px){#strings{display:none}#neck{flex:none}#note{font-size:clamp(64px,26vh,120px)}}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}

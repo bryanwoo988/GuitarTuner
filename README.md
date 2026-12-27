@@ -5,7 +5,7 @@
 
 - `pitch.js`：听音高（没有画面代码，可以单独测试）
 - `app.js` / `style.css` / `index.html`：画面、麦克风、三种语言
-- `whatsnew.js`：从 woobrothers.my 的 `shared/` 复制，不要在这里改
+- `whatsnew.js`：更新后弹出的「更新了什么」
 - `sw.js`：离线缓存，名字以 `gtuner-` 开头
 
 发新版：在 `app.js` 的 `RELEASES` 最前面加一条，把 `index.html` 里的 `?v=` 改成同一个版本号，推到 `main`。
