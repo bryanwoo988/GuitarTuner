@@ -44,13 +44,15 @@ main{flex:1.25 1 0;min-height:0;position:relative}
 #advice b{font-weight:600;font-size:20px;color:var(--ink);opacity:.7;font-variant-numeric:tabular-nums}
 body[data-state=low] #arrow,body[data-state=high] #arrow{display:block}
 body[data-state=high] #arrow{transform:rotate(180deg)}
-body[data-state=ok] #tick{display:block}
+body[data-state=ok] #tick,body[data-state=play] #speaker{display:block}
 body.held #read{opacity:.5}
 
 #go{width:clamp(112px,17vh,148px);aspect-ratio:1;border-radius:50%;background:var(--brass);color:#2a1808;display:grid;place-items:center;
   box-shadow:0 0 0 12px rgba(230,172,78,.13),0 0 0 28px rgba(230,172,78,.06),0 14px 34px rgba(0,0,0,.4);transition:transform .15s}
 #go:active{transform:scale(.95)} #go svg{width:46%;height:46%}
 #hint{margin:46px 24px 0;font-size:20px;font-weight:600;text-align:center;line-height:1.45;max-width:320px;text-wrap:balance}
+#hold{position:absolute;bottom:0;margin:0;display:flex;align-items:center;gap:7px;font-size:15px;font-weight:600;color:var(--dim);white-space:nowrap}
+#hold svg{width:19px;height:19px}
 body[data-state=off] #read,body[data-state=wait] #read{opacity:0;visibility:hidden}
 body:not([data-state=off]):not([data-state=wait]) #start{opacity:0;visibility:hidden}
 /* listening, nothing heard yet: the button becomes a quiet, breathing mark */
@@ -60,9 +62,10 @@ body[data-state=wait] #go{pointer-events:none;background:rgba(230,172,78,.14);co
 #neck{flex:1 1 0;min-height:0;display:flex;flex-direction:column;width:min(100%,460px);margin:0 auto;padding:0 14px calc(var(--b) + 14px)}
 #strings{flex:1;min-height:0;width:100%;height:0;display:block}
 #pegs{display:grid;grid-template-columns:repeat(6,1fr);flex:none}
-.peg{position:relative;height:62px;display:grid;place-items:center}
-.peg i{font-style:normal;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:21px;
-  background:#3a271d;box-shadow:inset 0 0 0 1.5px var(--line);transition:background .2s,color .2s}
+.peg{touch-action:none;position:relative;height:62px;display:grid;place-items:center}
+.peg:active i{transform:scale(1.1)}
+.peg i{transform-origin:50% 60%;font-style:normal;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:21px;
+  background:#3a271d;box-shadow:inset 0 0 0 1.5px var(--line);transition:background .2s,color .2s,transform .25s}
 .peg.on i{background:var(--now);color:#1b100a}
 .peg[aria-pressed=true] i{box-shadow:0 0 0 3px var(--bg),0 0 0 5.5px var(--brass)}
 body[data-state=ok] .peg:not(.on) i{background:rgba(6,28,17,.55)}

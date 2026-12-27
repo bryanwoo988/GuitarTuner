@@ -2,6 +2,10 @@
 'use strict';
 const APP_URL = 'https://bryanwoo988.github.io/GuitarTuner/';
 const RELEASES = [
+  { v: '1.1.0', date: '2026-12-27', at: '2026-12-27T08:22:00Z', notes: {
+    zh: ['新增：弦对准时「叮」一声，不用看着手机', '新增：长按一条弦，听它的标准音'],
+    en: ['New: a ding when a string is in tune, so you need not watch the phone', 'New: press and hold a string to hear its right note'],
+    ms: ['Baharu: bunyi ting apabila tali sudah tepat, tidak perlu melihat telefon', 'Baharu: tekan lama satu tali untuk dengar nada tepatnya'] } },
   { v: '1.0.1', date: '2026-12-27', at: '2026-12-27T06:16:00Z', notes: {
     zh: ['拿掉其他网站的链接和打开次数统计'],
     en: ['Removed the link to another site and the count of opens'],
@@ -12,20 +16,20 @@ const RELEASES = [
     ms: ['Keluaran pertama: petik satu tali dan terus nampak rendah atau tinggi'] } },
 ];
 const T = {
-  zh: { auto: '自动', start: '点一下开始', wait: '拨一根弦', low: '拧紧', high: '放松', ok: '准了', str: n => n + ' 弦', set: '设置和分享', close: '关闭',
+  zh: { auto: '自动', start: '点一下开始', wait: '拨一根弦', low: '拧紧', high: '放松', ok: '准了', play: '标准音', hold: '长按一条弦，听标准音', str: n => n + ' 弦', set: '设置和分享', close: '关闭',
     deny: '听不到声音。请允许使用麦克风，再点一下。', none: '找不到麦克风', busy: '麦克风没有启动，再点一下试试',
     peg: (n, l) => `只听第 ${n} 弦 ${l}`, share: '分享此应用', scan: '用手机相机扫描此二维码即可打开应用。', wa: '通过 WhatsApp 分享', copy: '复制链接', copied: '已复制', more: '更多分享方式',
     rel: '更新记录', priv: '声音只在这台手机里分析，不会录音或上传。', msg: '吉他调音器：拨一根弦，马上看到偏高还是偏低。' },
-  en: { auto: 'Auto', start: 'Tap to start', wait: 'Pluck a string', low: 'Tighten', high: 'Loosen', ok: 'In tune', str: n => 'String ' + n, set: 'Settings and share', close: 'Close',
+  en: { auto: 'Auto', start: 'Tap to start', wait: 'Pluck a string', low: 'Tighten', high: 'Loosen', ok: 'In tune', play: 'Right note', hold: 'Hold a string to hear its note', str: n => 'String ' + n, set: 'Settings and share', close: 'Close',
     deny: 'I can’t hear anything. Allow the microphone, then tap again.', none: 'No microphone found', busy: 'The microphone didn’t start. Tap to try again.',
     peg: (n, l) => `Listen only for string ${n}, ${l}`, share: 'Share this app', scan: 'Scan this QR code with your phone camera to open the app.', wa: 'Share on WhatsApp', copy: 'Copy link', copied: 'Copied', more: 'More ways',
     rel: 'What’s new', priv: 'Sound is analysed on this phone only. Nothing is recorded or uploaded.', msg: 'Guitar tuner: pluck a string and see at once if it is flat or sharp.' },
-  ms: { auto: 'Auto', start: 'Tekan untuk mula', wait: 'Petik satu tali', low: 'Ketatkan', high: 'Longgarkan', ok: 'Tepat', str: n => 'Tali ' + n, set: 'Tetapan dan kongsi', close: 'Tutup',
+  ms: { auto: 'Auto', start: 'Tekan untuk mula', wait: 'Petik satu tali', low: 'Ketatkan', high: 'Longgarkan', ok: 'Tepat', play: 'Nada tepat', hold: 'Tekan lama satu tali untuk dengar nadanya', str: n => 'Tali ' + n, set: 'Tetapan dan kongsi', close: 'Tutup',
     deny: 'Tiada bunyi. Benarkan mikrofon, kemudian tekan lagi.', none: 'Mikrofon tidak dijumpai', busy: 'Mikrofon tidak bermula. Tekan untuk cuba lagi.',
     peg: (n, l) => `Dengar tali ${n} sahaja, ${l}`, share: 'Kongsi aplikasi ini', scan: 'Imbas kod QR ini dengan kamera telefon untuk membuka aplikasi.', wa: 'Kongsi melalui WhatsApp', copy: 'Salin pautan', copied: 'Disalin', more: 'Cara lain',
     rel: 'Apa yang baharu', priv: 'Bunyi dianalisis dalam telefon ini sahaja. Tiada rakaman atau muat naik.', msg: 'Penala gitar: petik satu tali dan terus nampak rendah atau tinggi.' },
 };
-const IN_TUNE = 3, OUT_AGAIN = 5, HOLD_MS = 2500, DONE_MS = 450;   // cents, cents, how long a reading stays, how long it must stay true
+const IN_TUNE = 3, OUT_AGAIN = 5, HOLD_MS = 2500, DONE_MS = 450, OFF_MS = 300;   // cents, cents, how long a reading stays, how long it must stay true, or stay off
 const $ = id => document.getElementById(id), body = document.body, S = Pitch.STRINGS;
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
 let lang = store('gtuner.lang') || (/^zh/i.test(navigator.language) ? 'zh' : /^ms/i.test(navigator.language) ? 'ms' : 'en');
@@ -45,7 +49,12 @@ let hint = 'start', locked = null, active = null;
 S.forEach((s, i) => {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'peg'; b.innerHTML = '<i>' + s.name + '</i>';
-  b.onclick = () => { setLock(locked === i ? null : i); if (!mic.on) startMic(); };
+  b.onclick = () => { if (tone.long) { tone.long = false; return; } stopTone(); setLock(locked === i ? null : i); if (!mic.on) startMic(); };
+  // a short tap listens for this string only; holding it plays the string's right note
+  b.onpointerdown = () => { tone.long = false; tone.due = null; clearTimeout(tone.wait); tone.down = true; tone.wait = setTimeout(() => { tone.long = true; playTone(i); }, 380); };
+  b.onpointerup = () => { clearTimeout(tone.wait); tone.down = false; if (tone.due !== null) playTone(tone.due); };   // iPhone may only allow sound once the finger lifts
+  b.onpointercancel = b.onpointerleave = () => { clearTimeout(tone.wait); tone.down = false; };
+  b.oncontextmenu = e => e.preventDefault();
   $('pegs').appendChild(b);
 });
 const pegs = [...document.querySelectorAll('.peg')];
@@ -73,12 +82,13 @@ function speak() {
   document.querySelectorAll('#lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === lang));
   $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(t('msg') + ' ' + APP_URL);
   $('ver').textContent = WhatsNew.label(RELEASES);
+  $('hold').lastChild.textContent = t('hold');
   if (shown) paintWords(shown.state, shown.c, shown.i);
 }
 
 /* ---------- the reading ---------- */
 const tracker = new Pitch.Tracker();
-let shown = null, okSince = 0, needle = 0, target = 0, energy = 0, said = '';
+let shown = null, okSince = 0, offSince = 0, rung = false, deaf = 0, needle = 0, target = 0, energy = 0, said = '';
 function paintWords(st, c, i) {
   const r = Math.round(c);
   $('letter').textContent = S[i].name; $('num').textContent = t('str')(S[i].n);
@@ -90,13 +100,64 @@ function paintWords(st, c, i) {
 function show(freq, now) {
   const i = locked !== null ? locked : Pitch.nearest(freq), c = Pitch.cents(freq, S[i].freq), a = Math.abs(c);
   if (locked !== null && c > 300) return;          // that is a higher string being played, not this one gone sharp
-  const was = shown && shown.i === i && shown.state === 'ok';
+  const same = shown && shown.i === i, was = same && shown.state === 'ok', flow = same && now - shown.at < 300;
+  if (!same) rung = false;                         // another string, or the first sound after a silence: it may ding again
   const st = a <= (was ? OUT_AGAIN : IN_TUNE) ? 'ok' : c < 0 ? 'low' : 'high';
-  if (st === 'ok') { if (!was) okSince = now; else if (now - okSince > DONE_MS) pegs[i].classList.add('done'); }
-  else if (a > 8) pegs[i].classList.remove('done');
+  if (st === 'ok') {
+    if (!was || !flow) okSince = now;
+    else if (now - okSince > DONE_MS) { pegs[i].classList.add('done'); if (!rung) { rung = true; ding(now); } }
+  } else {
+    if (!flow || was) offSince = now;
+    else if (now - offSince > OFF_MS) { rung = false; pegs[i].classList.remove('done'); }
+  }
   shown = { i, c, state: st, at: now };
   target = Math.max(-54, Math.min(54, c));
   body.classList.remove('held'); state(st); mark(i); paintWords(st, c, i);
+}
+
+/* ---------- the ding ----------
+   Once each time a string settles in tune. The tuner must not listen to its own ding, so it
+   stops listening until the sound, its delay on the way out, and the last bit of recording that
+   could hold it have all passed; the reading on the screen stays as it was. */
+const DEAF_MS = 800;
+function ding(now) {
+  deaf = now + DEAF_MS;
+  try { sound(mic.ctx, Tones.ding(mic.ctx.sampleRate)); } catch (e) {}
+}
+function sound(c, w) {
+  const b = c.createBuffer(1, w.length, c.sampleRate), n = c.createBufferSource(), v = c.createGain();
+  b.getChannelData(0).set(w); n.buffer = b; n.connect(v); v.connect(c.destination); n.start();
+  return () => { v.gain.setTargetAtTime(0, c.currentTime, .015); n.stop(c.currentTime + .1); };     // faded out, so it does not click
+}
+
+/* ---------- the right note ----------
+   While the phone plays, the tuner does not listen at all, or it would tune the phone. */
+const tone = { i: null, due: null, long: false, down: false, wait: 0, quiet: null, end: 0, out: null, waves: {} };
+function playTone(i) {
+  let c = mic.ctx;
+  if (!c) {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}      // so the iPhone's silent switch does not mute it
+    try { c = tone.out = tone.out || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  }
+  const begin = () => {
+    if (tone.due !== i) return;
+    stopTone();
+    const key = i + ':' + c.sampleRate;
+    try { tone.quiet = sound(c, tone.waves[key] = tone.waves[key] || Tones.note(S[i].freq, c.sampleRate)); } catch (e) { return; }
+    const now = performance.now();
+    Object.assign(tone, { i, end: now + 4000 }); deaf = Infinity; shown = null; rung = false; target = 0; tracker.reset();
+    state('play'); mark(i); $('letter').textContent = S[i].name; $('num').textContent = t('str')(S[i].n);
+    $('word').textContent = t('play'); $('cents').textContent = '';
+  };
+  tone.due = i;
+  if (c.state === 'running') begin(); else c.resume().then(begin, () => {});
+}
+function stopTone() {
+  tone.due = null;
+  if (tone.i === null) return;
+  try { tone.quiet(); } catch (e) {}
+  tone.i = null; deaf = performance.now() + 500; energy = 0;
+  if (body.dataset.state === 'play') { hint = mic.on ? 'wait' : 'start'; state(mic.on ? 'wait' : 'off'); }
 }
 
 /* ---------- strings that move with the sound ---------- */
@@ -129,6 +190,7 @@ function drawStrings(now) {
 const mic = { on: false, busy: false, want: false, ctx: null, stream: null, an: null, buf: null, awake: null };
 async function startMic() {
   if (mic.on || mic.busy) return;
+  stopTone(); try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) {}
   mic.busy = true; mic.want = true;
   let ctx, stream;
   try {
@@ -144,7 +206,7 @@ async function startMic() {
     ctx.createMediaStreamSource(stream).connect(an); an.connect(mute); mute.connect(ctx.destination);
     Object.assign(mic, { on: true, ctx, stream, an, buf: new Float32Array(an.fftSize) });
     stream.getAudioTracks()[0].addEventListener('ended', () => { if (mic.stream === stream) stopMic('start'); });
-    tracker.reset(); shown = null; state('wait'); keepAwake();
+    tracker.reset(); shown = null; deaf = 0; state('wait'); keepAwake();
     if (document.hidden) stopMic('start', true);
   } catch (e) {
     if (stream) stream.getTracks().forEach(k => k.stop());
@@ -156,6 +218,7 @@ async function startMic() {
   mic.busy = false;
 }
 function stopMic(why, comeBack) {
+  stopTone();
   if (mic.stream) mic.stream.getTracks().forEach(k => k.stop());
   if (mic.ctx) mic.ctx.close().catch(() => {});
   if (mic.awake) mic.awake.release().catch(() => {});
@@ -167,7 +230,7 @@ async function keepAwake() {                      // both hands are on the guita
 }
 // leaving the app lets go of the microphone; coming back picks it up again
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (mic.on) stopMic('start', true); }
+  if (document.hidden) { stopTone(); if (mic.on) stopMic('start', true); }
   else if (mic.want && !mic.on) startMic();
 });
 
@@ -175,7 +238,12 @@ document.addEventListener('visibilitychange', () => {
 let lastHear = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  if (mic.on && now - lastHear >= 32) {
+  if (tone.i !== null) {
+    energy = .1 * Math.exp((now - tone.end) / 2500 + .4);
+    if (tone.down && tone.end - now < 700) { tone.due = tone.i; playTone(tone.i); }       // still held: play it again
+    else if (now > tone.end) stopTone();
+  } else if (mic.on && now < deaf) { if (shown) shown.at = now; energy *= .97; }
+  else if (mic.on && now - lastHear >= 32) {
     lastHear = now;
     if (mic.ctx.state !== 'running') mic.ctx.resume().catch(() => {});
     mic.an.getFloatTimeDomainData(mic.buf);

@@ -16,7 +16,7 @@ test('all three languages say the same things', () => {
   assert.deepEqual(Object.keys(T.zh), Object.keys(T.en)); assert.deepEqual(Object.keys(T.zh), Object.keys(T.ms));
 });
 test('a personal app: no brand, no visit counter, nothing loaded from other sites', () => {
-  for (const f of ['index.html', 'app.js', 'style.css', 'sw.js', 'whatsnew.js', 'manifest.webmanifest', 'icon.svg', 'README.md'])
+  for (const f of ['index.html', 'app.js', 'tones.js', 'style.css', 'sw.js', 'whatsnew.js', 'manifest.webmanifest', 'icon.svg', 'README.md'])
     assert.doesNotMatch(read(f), /woo\s*bro|goatcounter|gc\.zgo/i, f);
   assert.doesNotMatch(html, /<(?:script|link|img)[^>]+(?:src|href)="https?:/);
 });

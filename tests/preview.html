@@ -3,12 +3,16 @@
      ?w=390&h=844&f=80.9&lang=zh  then press the start button in the frame. f=0 is silence. -->
 <style>body{margin:0;background:#888}iframe{border:0;display:block;margin:0 auto}</style>
 <iframe id="p" allow="microphone"></iframe>
+<b id="n" style="position:fixed;left:4px;top:4px;font:16px sans-serif">0</b>
 <script>
 const q = new URLSearchParams(location.search), p = document.getElementById('p');
 p.width = q.get('w') || 390; p.height = q.get('h') || 844;
 if (q.get('lang')) localStorage.setItem('gtuner.lang', q.get('lang'));
-p.onload = () => { const w = p.contentWindow; w.navigator.mediaDevices.getUserMedia = async () => {
-  const c = new w.AudioContext(), f = +q.get('f'), out = c.createMediaStreamDestination(); await c.resume();
+p.onload = () => { const w = p.contentWindow; let mine = null, dings = 0;
+  const go = w.AudioBufferSourceNode.prototype.start;               // the number in the corner counts the app's dings
+  w.AudioBufferSourceNode.prototype.start = function () { if (this.context !== mine) document.getElementById('n').textContent = ++dings; return go.apply(this, arguments); };
+  w.navigator.mediaDevices.getUserMedia = async () => {
+  const c = mine = new w.AudioContext(), f = +q.get('f'), out = c.createMediaStreamDestination(); await c.resume();
   if (f) { const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < d.length; i++) { const t = i / c.sampleRate; let s = 0;
       [.3, .9, 1, .6, .4, .2].forEach((a, k) => { s += a * Math.sin(2 * Math.PI * f * (k + 1) * t + k) * Math.exp(-t * (1 + k * .3)); }); d[i] = s * .06; }
