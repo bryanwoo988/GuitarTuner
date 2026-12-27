@@ -13,8 +13,9 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url), scope = new URL('./', self.location).href;
   if (e.request.method !== 'GET' || !u.href.startsWith(scope)) return;
-  const key = e.request.mode === 'navigate' ? scope : u.origin + u.pathname;
-  const net = fetch(e.request.mode === 'navigate' ? scope : u.href, { cache: 'no-cache', credentials: 'same-origin' }).then(async r => {
+  const page = u.origin + u.pathname, app = page === scope || page === scope + 'index.html';   // the app itself, whatever ?query it was opened with
+  const key = app ? scope : page;
+  const net = fetch(app ? scope : u.href, { cache: 'no-cache', credentials: 'same-origin' }).then(async r => {
     if (!r.ok) throw r.status;
     const c = await caches.open(CACHE); await c.put(key, r.clone()); return r;
   });
