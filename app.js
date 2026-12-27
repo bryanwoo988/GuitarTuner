@@ -2,7 +2,7 @@
 'use strict';
 const APP_URL = 'https://bryanwoo988.github.io/GuitarTuner/';
 const RELEASES = [
-  { v: '1.2.1', date: '2026-12-27', at: '2026-12-27T11:20:00Z', notes: {
+  { v: '1.2.1', date: '2026-12-27', at: '2026-12-27T11:05:00Z', notes: {
     zh: ['小书本里的声音换了播放方式，避免按了没有声音', '往下滑时，标题不再和内容叠在一起'],
     en: ['Sounds in the book are played a different way, so a press should not stay silent', 'The title no longer overlaps the page when you scroll'],
     ms: ['Bunyi dalam buku dimainkan dengan cara lain, supaya tidak senyap apabila ditekan', 'Tajuk tidak lagi bertindih dengan kandungan apabila ditatal'] } },
