@@ -1,0 +1,216 @@
+/* Guitar Tuner: the screen and the microphone. The hearing itself is in pitch.js. */
+'use strict';
+const APP_URL = 'https://bryanwoo988.github.io/GuitarTuner/';
+const RELEASES = [
+  { v: '1.0.0', date: '2026-12-27', at: '2026-12-27T05:51:00Z', notes: {
+    zh: ['第一版：拨一根弦，马上看到偏高还是偏低'],
+    en: ['First release: pluck a string and see at once if it is flat or sharp'],
+    ms: ['Keluaran pertama: petik satu tali dan terus nampak rendah atau tinggi'] } },
+];
+const T = {
+  zh: { auto: '自动', start: '点一下开始', wait: '拨一根弦', low: '拧紧', high: '放松', ok: '准了', str: n => n + ' 弦', set: '设置和分享', close: '关闭',
+    deny: '听不到声音。请允许使用麦克风，再点一下。', none: '找不到麦克风', busy: '麦克风没有启动，再点一下试试',
+    peg: (n, l) => `只听第 ${n} 弦 ${l}`, share: '分享此应用', scan: '用手机相机扫描此二维码即可打开应用。', wa: '通过 WhatsApp 分享', copy: '复制链接', copied: '已复制', more: '更多分享方式',
+    rel: '更新记录', priv: '声音只在这台手机里分析，不会录音或上传。', apps: '更多应用：', msg: '吉他调音器：拨一根弦，马上看到偏高还是偏低。' },
+  en: { auto: 'Auto', start: 'Tap to start', wait: 'Pluck a string', low: 'Tighten', high: 'Loosen', ok: 'In tune', str: n => 'String ' + n, set: 'Settings and share', close: 'Close',
+    deny: 'I can’t hear anything. Allow the microphone, then tap again.', none: 'No microphone found', busy: 'The microphone didn’t start. Tap to try again.',
+    peg: (n, l) => `Listen only for string ${n}, ${l}`, share: 'Share this app', scan: 'Scan this QR code with your phone camera to open the app.', wa: 'Share on WhatsApp', copy: 'Copy link', copied: 'Copied', more: 'More ways',
+    rel: 'What’s new', priv: 'Sound is analysed on this phone only. Nothing is recorded or uploaded.', apps: 'More apps: ', msg: 'Guitar tuner: pluck a string and see at once if it is flat or sharp.' },
+  ms: { auto: 'Auto', start: 'Tekan untuk mula', wait: 'Petik satu tali', low: 'Ketatkan', high: 'Longgarkan', ok: 'Tepat', str: n => 'Tali ' + n, set: 'Tetapan dan kongsi', close: 'Tutup',
+    deny: 'Tiada bunyi. Benarkan mikrofon, kemudian tekan lagi.', none: 'Mikrofon tidak dijumpai', busy: 'Mikrofon tidak bermula. Tekan untuk cuba lagi.',
+    peg: (n, l) => `Dengar tali ${n} sahaja, ${l}`, share: 'Kongsi aplikasi ini', scan: 'Imbas kod QR ini dengan kamera telefon untuk membuka aplikasi.', wa: 'Kongsi melalui WhatsApp', copy: 'Salin pautan', copied: 'Disalin', more: 'Cara lain',
+    rel: 'Apa yang baharu', priv: 'Bunyi dianalisis dalam telefon ini sahaja. Tiada rakaman atau muat naik.', apps: 'Lebih banyak aplikasi: ', msg: 'Penala gitar: petik satu tali dan terus nampak rendah atau tinggi.' },
+};
+const IN_TUNE = 3, OUT_AGAIN = 5, HOLD_MS = 2500, DONE_MS = 450;   // cents, cents, how long a reading stays, how long it must stay true
+const $ = id => document.getElementById(id), body = document.body, S = Pitch.STRINGS;
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
+let lang = store('gtuner.lang') || (/^zh/i.test(navigator.language) ? 'zh' : /^ms/i.test(navigator.language) ? 'ms' : 'en');
+if (!T[lang]) lang = 'en';
+const t = k => T[lang][k];
+let hint = 'start', locked = null, active = null;
+
+/* ---------- screen ---------- */
+(function ruler() {
+  let s = `<rect class="zone" x="${-IN_TUNE * 2.8}" y="6" width="${IN_TUNE * 5.6}" height="56" rx="6"/>`;
+  for (let c = -50; c <= 50; c += 5) {
+    const big = c % 25 === 0, h = c === 0 ? 56 : big ? 34 : 18, w = c === 0 ? 5 : big ? 3 : 2.4;
+    s += `<rect ${c === 0 ? 'class="mid"' : ''} x="${c * 2.8 - w / 2}" y="6" width="${w}" height="${h}" rx="${w / 2}" opacity="${c === 0 ? 1 : (big ? .75 : .4) * (1 - Math.abs(c) / 90)}"/>`;
+  }
+  $('ruler').innerHTML = s;
+})();
+S.forEach((s, i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'peg'; b.innerHTML = '<i>' + s.name + '</i>';
+  b.onclick = () => { setLock(locked === i ? null : i); if (!mic.on) startMic(); };
+  $('pegs').appendChild(b);
+});
+const pegs = [...document.querySelectorAll('.peg')];
+function setLock(i) {
+  locked = i; tracker.reset(); shown = null;
+  pegs.forEach((p, k) => p.setAttribute('aria-pressed', k === i));
+  $('auto').setAttribute('aria-pressed', i === null);
+  if (mic.on) state('wait');
+}
+function state(s) {
+  if (body.dataset.state !== s) body.dataset.state = s;
+  if (s === 'off' || s === 'wait') { body.classList.remove('held'); mark(null); }
+  $('go').tabIndex = s === 'off' ? 0 : -1;
+  $('read').setAttribute('aria-hidden', s === 'off' || s === 'wait');
+  if (s === 'wait') hint = 'wait';
+  $('hint').textContent = t(hint);
+}
+function mark(i) { if (active !== i) { active = i; pegs.forEach((p, k) => p.classList.toggle('on', k === i)); } }
+function speak() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(n => { n.textContent = t(n.dataset.t); });
+  $('auto').textContent = t('auto'); $('hint').textContent = t(hint);
+  $('info-btn').setAttribute('aria-label', t('set')); $('info-x').setAttribute('aria-label', t('close')); $('go').setAttribute('aria-label', t('start'));
+  pegs.forEach((p, i) => p.setAttribute('aria-label', t('peg')(S[i].n, S[i].name)));
+  document.querySelectorAll('#lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === lang));
+  $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(t('msg') + ' ' + APP_URL);
+  $('ver').textContent = WhatsNew.label(RELEASES);
+  if (shown) paintWords(shown.state, shown.c, shown.i);
+}
+
+/* ---------- the reading ---------- */
+const tracker = new Pitch.Tracker();
+let shown = null, okSince = 0, needle = 0, target = 0, energy = 0, said = '';
+function paintWords(st, c, i) {
+  const r = Math.round(c);
+  $('letter').textContent = S[i].name; $('num').textContent = t('str')(S[i].n);
+  $('word').textContent = t(st);
+  $('cents').textContent = st === 'ok' ? '' : (r > 0 ? '+' : '−') + Math.abs(r);
+  const line = `${t('str')(S[i].n)} ${S[i].name}: ${t(st)}`;
+  if (line !== said) { said = line; $('live').textContent = line; }
+}
+function show(freq, now) {
+  const i = locked !== null ? locked : Pitch.nearest(freq), c = Pitch.cents(freq, S[i].freq), a = Math.abs(c);
+  if (locked !== null && c > 300) return;          // that is a higher string being played, not this one gone sharp
+  const was = shown && shown.i === i && shown.state === 'ok';
+  const st = a <= (was ? OUT_AGAIN : IN_TUNE) ? 'ok' : c < 0 ? 'low' : 'high';
+  if (st === 'ok') { if (!was) okSince = now; else if (now - okSince > DONE_MS) pegs[i].classList.add('done'); }
+  else if (a > 8) pegs[i].classList.remove('done');
+  shown = { i, c, state: st, at: now };
+  target = Math.max(-54, Math.min(54, c));
+  body.classList.remove('held'); state(st); mark(i); paintWords(st, c, i);
+}
+
+/* ---------- strings that move with the sound ---------- */
+const cv = $('strings'), g = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const THICK = [5.2, 4.4, 3.6, 2.8, 2.1, 1.6];
+let W = 0, H = 0;
+function size() {
+  const r = cv.getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1);
+  W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); g.setTransform(d, 0, 0, d, 0, 0);
+}
+function drawStrings(now) {
+  if (!W || !H) return;
+  g.clearRect(0, 0, W, H);
+  const step = W / 6, ok = body.dataset.state === 'ok';
+  const fade = g.createLinearGradient(0, 0, 0, H * .35), bronze = ok ? '190,235,205' : '214,160,96', steel = ok ? '225,250,235' : '232,224,214';
+  const col = i => (i < 4 ? bronze : steel);
+  for (let i = 0; i < 6; i++) {
+    const x = step * (i + .5), on = i === active, amp = on && !still ? Math.min(11, 2 + energy * 90) * Math.min(1, energy * 60) : 0;
+    const paint = (rgb, al) => { const f = g.createLinearGradient(0, 0, 0, H * .4); f.addColorStop(0, `rgba(${rgb},0)`); f.addColorStop(1, `rgba(${rgb},${al})`); return f; };
+    const curve = off => { g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(x + off * 2, H / 2, x, H); g.stroke(); };
+    g.lineWidth = THICK[i]; g.lineCap = 'butt';
+    if (amp > .3) {
+      for (let k = -3; k <= 3; k++) { g.strokeStyle = paint(col(i), .17); curve(amp * k / 3); }
+      g.strokeStyle = paint(col(i), .95); curve(amp * Math.sin(now * .055));
+    } else { g.strokeStyle = paint(col(i), on ? 1 : active === null ? .75 : .38); curve(0); }
+  }
+}
+
+/* ---------- microphone ---------- */
+const mic = { on: false, busy: false, want: false, ctx: null, stream: null, an: null, buf: null, awake: null };
+async function startMic() {
+  if (mic.on || mic.busy) return;
+  mic.busy = true; mic.want = true;
+  let ctx, stream;
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw { name: 'NotFoundError' };
+    ctx = new (window.AudioContext || window.webkitAudioContext)();        // made inside the tap: iPhone needs that
+    ctx.resume().catch(() => {});
+    // phones "improve" speech by cutting out steady tones, and a guitar string is one, so all of that goes off
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 900))]);
+    if (ctx.state !== 'running') throw { name: 'Asleep' };
+    const an = ctx.createAnalyser(), mute = ctx.createGain();
+    an.fftSize = 8192; mute.gain.value = 0;
+    ctx.createMediaStreamSource(stream).connect(an); an.connect(mute); mute.connect(ctx.destination);
+    Object.assign(mic, { on: true, ctx, stream, an, buf: new Float32Array(an.fftSize) });
+    stream.getAudioTracks()[0].addEventListener('ended', () => { if (mic.stream === stream) stopMic('start'); });
+    tracker.reset(); shown = null; state('wait'); keepAwake();
+    if (document.hidden) stopMic('start', true);
+  } catch (e) {
+    if (stream) stream.getTracks().forEach(k => k.stop());
+    if (ctx) ctx.close().catch(() => {});
+    mic.want = false;
+    hint = e.name === 'Asleep' ? 'start' : /NotAllowed|Security/.test(e.name) ? 'deny' : /NotFound|Overconstrained/.test(e.name) ? 'none' : 'busy';
+    state('off');
+  }
+  mic.busy = false;
+}
+function stopMic(why, comeBack) {
+  if (mic.stream) mic.stream.getTracks().forEach(k => k.stop());
+  if (mic.ctx) mic.ctx.close().catch(() => {});
+  if (mic.awake) mic.awake.release().catch(() => {});
+  Object.assign(mic, { on: false, want: !!comeBack, ctx: null, stream: null, an: null, awake: null });
+  shown = null; energy = 0; hint = why; state('off');
+}
+async function keepAwake() {                      // both hands are on the guitar: the screen must not go dark
+  try { if (navigator.wakeLock) { const w = await navigator.wakeLock.request('screen'); if (mic.on) mic.awake = w; else w.release(); } } catch (e) {}
+}
+// leaving the app lets go of the microphone; coming back picks it up again
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (mic.on) stopMic('start', true); }
+  else if (mic.want && !mic.on) startMic();
+});
+
+/* ---------- every frame ---------- */
+let lastHear = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (mic.on && now - lastHear >= 32) {
+    lastHear = now;
+    if (mic.ctx.state !== 'running') mic.ctx.resume().catch(() => {});
+    mic.an.getFloatTimeDomainData(mic.buf);
+    const res = Pitch.detect(mic.buf, mic.ctx.sampleRate), f = tracker.push(res, now);
+    energy += ((res ? res.rms : 0) - energy) * .3;
+    if (f) show(f, now);
+    else if (shown) {
+      if (now - shown.at > HOLD_MS) { shown = null; state('wait'); }
+      else if (now - shown.at > 300) { body.classList.add('held'); }
+    }
+  }
+  needle += (target - needle) * (still ? 1 : .24);
+  $('pick').style.transform = `translate(calc(-50% + ${(needle * 2.8 / 320 * $('gauge').clientWidth).toFixed(2)}px),0)`;
+  drawStrings(now);
+}
+
+/* ---------- buttons ---------- */
+$('go').onclick = startMic;
+$('auto').onclick = () => { setLock(null); if (!mic.on) startMic(); };
+const dlg = $('info');
+$('info-btn').onclick = () => dlg.showModal();
+$('info-x').onclick = () => dlg.close();
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+$('lang').onclick = e => { const l = e.target.dataset.l; if (l) { lang = l; store('gtuner.lang', l); speak(); } };
+$('rel').onclick = () => { dlg.close(); WhatsNew.history(); };
+const copyLink = async () => {
+  try { await navigator.clipboard.writeText(APP_URL); $('copy').textContent = t('copied'); setTimeout(() => { $('copy').textContent = t('copy'); }, 1600); } catch (e) {}
+};
+$('copy').onclick = copyLink;
+$('more').onclick = () => { if (navigator.share) navigator.share({ title: document.title, text: t('msg'), url: APP_URL }).catch(() => {}); else copyLink(); };
+
+/* ---------- start ---------- */
+setLock(null); speak(); state('off'); size();
+addEventListener('resize', size); if (window.ResizeObserver) new ResizeObserver(size).observe(cv);
+requestAnimationFrame(frame);
+const firstEver = !store('gtuner.opened'); store('gtuner.opened', '1');
+WhatsNew.init({ version: RELEASES[0].v, releases: RELEASES, key: 'gtuner.seenVersion', lang: () => lang, isNewUser: () => firstEver });
+WhatsNew.watch();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// already allowed before: start listening straight away
+if (navigator.permissions && navigator.permissions.query)
+  navigator.permissions.query({ name: 'microphone' }).then(p => { if (p.state === 'granted' && !document.hidden) startMic(); }).catch(() => {});

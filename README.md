@@ -1,0 +1,13 @@
+# Guitar Tuner 吉他调音器
+
+手机听你拨弦，马上显示是哪一根弦、偏高还是偏低。标准调音 E A D G B E。
+纯静态 PWA，没有服务器，离线可用；声音只在手机里分析。
+
+- `pitch.js`：听音高（没有画面代码，可以单独测试）
+- `app.js` / `style.css` / `index.html`：画面、麦克风、三种语言
+- `whatsnew.js`：从 woobrothers.my 的 `shared/` 复制，不要在这里改
+- `sw.js`：离线缓存，名字以 `gtuner-` 开头
+
+发新版：在 `app.js` 的 `RELEASES` 最前面加一条，把 `index.html` 里的 `?v=` 改成同一个版本号，推到 `main`。
+
+测试：`node --test tests/*.test.js`

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Guitar Tuner 吉他调音器 · by Woo Brothers</title>
+<meta name="description" content="吉他调音器：拨一根弦，马上看到偏高还是偏低。Free guitar tuner by Woo Brothers. Works offline.">
+<meta name="theme-color" content="#1a110d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="调音器">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<!-- iPhone launch screens -->
+<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1320x2868.png">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1260x2736.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1242x2208.png">
+<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/640x1136.png">
+<link rel="apple-touch-startup-image" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/2048x2732.png">
+<link rel="apple-touch-startup-image" media="(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/1668x2388.png">
+<link rel="apple-touch-startup-image" media="(device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/1640x2360.png">
+<link rel="apple-touch-startup-image" media="(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/1536x2048.png">
+<script>
+/* Woo Brothers: count home-screen opens in GoatCounter (cookie-free), APP-STANDARDS.md section 5 */
+(function () {
+  var APP = "guitartuner";
+  // One key per app: every app on the same github.io address shares this storage.
+  var KEY = "wb-home-opens-" + APP;
+  var home = navigator.standalone === true || (window.matchMedia &&
+    matchMedia("(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)").matches);
+  function read() { try { return Math.min(+localStorage.getItem(KEY) || 0, 50); } catch (e) { return 0; } }
+  function write(n) { try { if (n) localStorage.setItem(KEY, String(n)); else localStorage.removeItem(KEY); } catch (e) {} }
+  if (home) {
+    var fresh = true;
+    try { fresh = !sessionStorage.getItem(KEY); sessionStorage.setItem(KEY, "1"); } catch (e) {}
+    if (fresh) write(read() + 1);
+  }
+  var loading = false;
+  function send() {
+    var n = read();
+    if (!n) return;
+    var gc = window.goatcounter;
+    if (gc && gc.count) {
+      write(0);
+      for (var i = 0; i < n; i++) gc.count({ path: "home-" + APP, title: "Home screen: " + APP, event: true });
+      return;
+    }
+    if (loading || navigator.onLine === false) return;
+    loading = true;
+    var s = document.createElement("script");
+    s.async = true;
+    s.src = "https://gc.zgo.at/count.js";
+    s.setAttribute("data-goatcounter", "https://woobrothers.goatcounter.com/count");
+    s.setAttribute("data-goatcounter-settings", '{"no_onload":true,"no_events":true}');
+    s.onload = function () { loading = false; send(); };
+    s.onerror = function () { loading = false; s.remove(); };
+    document.head.appendChild(s);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", send); else send();
+  addEventListener("online", send);
+})();
+</script>
+<link rel="stylesheet" href="style.css?v=1.0.0">
+</head>
+<body data-state="off">
+
+<header>
+  <button id="auto" class="pill" type="button" aria-pressed="true"></button>
+  <button id="info-btn" class="round" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg>
+  </button>
+</header>
+
+<main>
+  <section id="read" aria-hidden="true">
+    <div id="note"><span id="letter"></span><sub id="num"></sub></div>
+    <div id="gauge">
+      <svg id="ruler" viewBox="-160 0 320 76" aria-hidden="true"></svg>
+      <svg id="pick" viewBox="0 0 100 110" aria-hidden="true"><path d="M50 108C40 108 6 52 4 27 3 8 22 2 50 2s47 6 46 25C94 52 60 108 50 108Z"/></svg>
+    </div>
+    <div id="advice"><svg id="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5.5 11.5 12 5l6.5 6.5"/></svg><svg id="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.8 4.8L19.5 7.5"/></svg><span id="word"></span><b id="cents"></b></div>
+  </section>
+
+  <section id="start">
+    <button id="go" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>
+    </button>
+    <p id="hint"></p>
+  </section>
+</main>
+
+<section id="neck">
+  <canvas id="strings" aria-hidden="true"></canvas>
+  <div id="pegs"></div>
+</section>
+<p id="live" class="sr" role="status" aria-live="polite"></p>
+
+<dialog id="info">
+  <div class="sheet">
+    <button id="info-x" class="round" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <div id="lang" class="seg" role="group"><button type="button" data-l="zh">华文</button><button type="button" data-l="en">English</button><button type="button" data-l="ms">Melayu</button></div>
+    <h2 data-t="share">分享此应用</h2>
+    <img id="qr" src="qr.svg" width="164" height="164" alt="">
+    <p class="small" data-t="scan">用手机相机扫描此二维码即可打开应用。</p>
+    <p class="url">bryanwoo988.github.io/GuitarTuner</p>
+    <a id="wa" class="btn main" target="_blank" rel="noopener" data-t="wa">通过 WhatsApp 分享</a>
+    <div class="two"><button id="copy" class="btn" type="button" data-t="copy">复制链接</button><button id="more" class="btn" type="button" data-t="more">更多分享方式</button></div>
+    <p class="small line"><span id="ver"></span> · <button id="rel" class="link" type="button" data-t="rel">更新记录</button></p>
+    <p class="small" data-t="priv">声音只在这台手机里分析，不会录音或上传。</p>
+    <p class="small more-apps"><span data-t="apps">更多应用：</span><a href="https://woobrothers.my/">Woo Brothers · woobrothers.my</a></p>
+  </div>
+</dialog>
+
+<script src="pitch.js?v=1.0.0"></script>
+<script src="whatsnew.js?v=1.0.0"></script>
+<script src="app.js?v=1.0.0"></script>
+</body>
+</html>
