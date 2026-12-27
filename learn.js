@@ -132,7 +132,7 @@ const Learn = (() => {
   const pluck = (midi, el) => play([{ at: 0, wave: noteWave(midi), el }], null, 1.4);
 
   /* ---------- pages ---------- */
-  const root = $('learn'), page = $('page'), dock = $('dock');
+  const root = $('learn'), page = $('page'), dock = $('dock'), toc = $('toc'), low = matchMedia('(min-aspect-ratio:6/5) and (max-height:520px)');
   const btnHear = (label, id = 'hear') => `<button class="btn main big" id="${id}" type="button">${SPK}<span>${label}</span></button>`;
   const seg = (list, on, name) => `<div class="chips" data-name="${name}">${list.map(([v, s]) => `<button type="button" class="chip" data-v="${v}" aria-pressed="${String(v) === String(on)}">${s}</button>`).join('')}</div>`;
   const on = (sel, fn) => root.querySelectorAll(sel).forEach(e => { e.onclick = () => fn(e); });
@@ -179,11 +179,12 @@ const Learn = (() => {
       on('#hear', e => chime(k, 0, e));
     },
     strum() {
-      const slot = p => [...Y.STRUMS[p]].map((c, i) => { const x = 26 + i * 40.5; return `<g class="slot" data-i="${i}">` + box(x - 17, 2, 34, 84, 12, 'transparent', 'class="lit"') + (c === '_' ? dot(x, 34, 3.5, EDGE) : arrow(x, 12, 44, c === 'U', c === 'U' ? '#74b8f5' : BR, 5.5)) + word(x, 74, i % 2 ? '&amp;' : i / 2 + 1, 15, i % 2 ? DIM : INK) + '</g>'; }).join('');
-      page.innerHTML = Y.STRUMS.map((_, p) => `<button type="button" class="panel pat" data-p="${p}" aria-pressed="${p === keep.pat}"><h3><strong>${t('pats')[p][0]}</strong><span>${t('pats')[p][1]}</span></h3>${svg(335, 90, slot(p))}</button>`).join('') +
+      const q = low.matches, len = q ? 22 : 44;                       // a phone on its side: shorter arrows, so all three patterns fit
+      const slot = p => [...Y.STRUMS[p]].map((c, i) => { const x = 26 + i * 40.5; return `<g class="slot" data-i="${i}">` + box(x - 17, 2, 34, q ? 55 : 84, 12, 'transparent', 'class="lit"') + (c === '_' ? dot(x, q ? 19 : 34, 3.5, EDGE) : arrow(x, q ? 8 : 12, len, c === 'U', c === 'U' ? '#74b8f5' : BR, 5.5)) + word(x, q ? 45 : 74, i % 2 ? '&amp;' : i / 2 + 1, 15, i % 2 ? DIM : INK) + '</g>'; }).join('');
+      page.innerHTML = Y.STRUMS.map((_, p) => `<button type="button" class="panel pat" data-p="${p}" aria-pressed="${p === keep.pat}"><h3><strong>${t('pats')[p][0]}</strong><span>${t('pats')[p][1]}</span></h3>${svg(335, q ? 59 : 90, slot(p))}</button>`).join('') +
         `<div class="speed">` + seg(t('speed').map((s, i) => [i, s]), keep.bpm, 'bpm') + `<p class="legend"><span>${svg(16, 22, arrow(8, 2, 18, false, BR, 3.2))}${t('down')[0]}</span><span>${svg(16, 22, arrow(8, 2, 18, true, '#74b8f5', 3.2))}${t('up')[0]}</span></p></div><p class="note mid">${t('swing')}</p>`;
       dock.innerHTML = `<div><h3>${pair(t('hold'))}</h3><div class="round-chips eight">${Object.keys(Y.CHORDS).map(k => `<button type="button" data-k="${k}">${k}</button>`).join('')}</div>` +
-        `<div class="go"><span id="shape" aria-hidden="true"></span><button class="btn main big" id="hear" type="button">${SPK}${STOP}<span class="a">${t('hear')}</span><span class="b">${t('stop')}</span></button></div></div>`;
+        `${seg(t('speed').map((s, i) => [i, s]), keep.bpm, 'bpm')}<div class="go"><span id="shape" aria-hidden="true"></span><button class="btn main big" id="hear" type="button">${SPK}${STOP}<span class="a">${t('hear')}</span><span class="b">${t('stop')}</span></button></div></div>`;
       const shape = () => { $('shape').innerHTML = svg(104, 112, chordArt(keep.strum, 22, 28, 60, 70)); on('[data-k]', e => pickChord(e.dataset.k)); dock.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === keep.strum)); };
       // while it plays, the new chord comes in on the next strum that can still be made ready, and the pattern goes on from there
       const pickChord = k => { keep.strum = k; shape(); if (!live) return go(0); const [half, first] = live.tag; let n = Math.ceil((live.time() + .2) / half); while (Y.STRUMS[keep.pat][(first + n) % 8] === '_') n++; go((first + n) % 8, n * half); };
@@ -192,7 +193,7 @@ const Learn = (() => {
       const warm = () => { const [k, up] = Object.keys(Y.CHORDS).flatMap(k => [[k, false], [k, true]]).find(([k, up]) => !cache[[k, 0, up].join()]) || []; if (k) setTimeout(() => { strumWave(k, 0, up); warm(); }, 60); };       // the other chords, worked out little by little so a change is quick
       shape();
       on('.pat', e => { keep.pat = +e.dataset.p; page.querySelectorAll('.pat').forEach(x => x.setAttribute('aria-pressed', x === e)); go(0); });
-      pick('bpm', v => { keep.bpm = +v; page.querySelectorAll('[data-name=bpm] .chip').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === v)); });
+      pick('bpm', v => { keep.bpm = +v; root.querySelectorAll('[data-name=bpm] .chip').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === v)); });
       on('#hear', e => (e.classList.contains('playing') ? hush() : go(0)));
     },
     tab() {
@@ -253,18 +254,23 @@ const Learn = (() => {
         `<div class="panel warn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 20h18.4ZM12 10v4.5M12 17.4v.1"/></svg><p><b>${w[0]}</b><span>${w[1]}</span></p></div>` +
         t('steps')[k].map((s, i) => `<div class="panel row step"><i>${i + 1}</i>${svg(100, 84, pics[k][i])}<p><b>${s[0]}${en(s[2])}</b><span>${s[1]}</span></p></div>`).join('') + `<button class="btn main big" id="tune" type="button">${t('tune')}</button>`;
       pick('type', v => { keep.kind = v; render(false); });
-      on('#tune', close);
+      on('#tune', () => { if (solo) { setSolo(false); resume = true; } close(); });
     }
   };
 
   /* ---------- moving about: the phone's own back swipe works too ---------- */
   let here = null, resume = false;
+  low.addEventListener('change', () => { if (here && here.p === 'strum') { hush(); render(false); } });
   function render(top = true) {
     const { p, arg } = here;
     $('learn-title').textContent = p === 'home' ? t('learn') : p === 'chord' ? '' : t(p)[0];
     if (p !== 'home' && p !== 'chord' && en(EN[p])) $('learn-title').insertAdjacentHTML('beforeend', en(EN[p]));
     $('learn-back').setAttribute('aria-label', t('back'));
-    dock.innerHTML = ''; draw[p](arg);
+    dock.innerHTML = ''; root.dataset.p = p; draw[p](arg);
+    // on wide screens the eight pages stay listed at the left
+    toc.innerHTML = p === 'home' ? '' : `<div><button type="button" class="round" id="toc-back" aria-label="${t('back')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg></button><b>${t('learn')}</b></div>` +
+      ORDER.map((k, i) => `<button type="button" data-go="${k}" data-swap="1" ${k === (p === 'chord' ? 'chords' : p) ? 'aria-current="page"' : ''}><i>${i + 1}</i><span><b>${t(k)[0]}</b>${lang === 'zh' ? `<small lang="en">${EN[k]}</small>` : ''}</span></button>`).join('');
+    on('#toc-back', () => history.back());
     const n = ORDER[ORDER.indexOf(p) + 1];
     if (ORDER.includes(p) && n) page.insertAdjacentHTML('beforeend', `<button type="button" class="next" data-go="${n}" data-swap="1"><span>${t('next')}</span><i>${ORDER.indexOf(n) + 1}</i><b>${t(n)[0]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"/></svg></button>`);
     on('[data-go]', e => { const s = { learn: { p: e.dataset.go, arg: e.dataset.arg, deep: here.deep + (e.dataset.swap ? 0 : 1) } }; history[e.dataset.swap ? 'replaceState' : 'pushState'](s, ''); show(s); });
@@ -274,7 +280,7 @@ const Learn = (() => {
     hush(); const was = here; here = (s && s.learn) || null;
     root.hidden = !here; body.classList.toggle('learning', !!here);
     if (here) { if (!was) { resume = mic.on || mic.want; if (mic.on) stopMic('start'); else stopTone(); mic.want = false; } render(); }
-    else { page.innerHTML = dock.innerHTML = ''; if (was) { $('book').focus({ preventScroll: true }); if (resume) startMic(); resume = false; } }
+    else { page.innerHTML = dock.innerHTML = toc.innerHTML = ''; if (was) { $('book').focus({ preventScroll: true }); if (resume) startMic(); resume = false; } }
   }
   function open() { const s = { learn: { p: 'home', deep: 1 } }; history.pushState(s, ''); show(s); }
   function close() { history.go(-here.deep); }

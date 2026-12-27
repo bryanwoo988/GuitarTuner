@@ -2,6 +2,10 @@
 'use strict';
 const APP_URL = 'https://bryanwoo988.github.io/GuitarTuner/';
 const RELEASES = [
+  { v: '1.4.0', date: '2026-12-27', at: '2026-12-27T12:00:00Z', notes: {
+    zh: ['新增「只听标准音」开关：开了，点一下弦就出声；关了，照常调音', '手机横放、iPad 和电脑都有自己的排法'],
+    en: ['New switch, Notes only: on, one tap on a string plays its note; off, tune as usual', 'Phone on its side, iPad and computer each have their own layout'],
+    ms: ['Suis baharu, Nada sahaja: hidup, tekan sekali untuk dengar nada; mati, tala seperti biasa', 'Telefon melintang, iPad dan komputer ada susun atur sendiri'] } },
   { v: '1.3.2', date: '2026-12-27', at: '2026-12-27T11:40:00Z', notes: {
     zh: ['刷弦节奏页可以换和弦，八个都能选', '播着的时候也能换，拍子不停'],
     en: ['The strumming page lets you change the chord, all eight of them', 'Change it while it plays and the beat goes on'],
@@ -28,18 +32,18 @@ const RELEASES = [
     ms: ['Keluaran pertama: petik satu tali dan terus nampak rendah atau tinggi'] } },
 ];
 const T = {
-  zh: { auto: '自动', start: '点一下开始', wait: '拨一根弦', low: '拧紧', high: '放松', ok: '准了', play: '标准音', hold: '长按一条弦，听标准音', str: n => n + ' 弦', set: '设置和分享', close: '关闭',
+  zh: { auto: '自动', start: '点一下开始', wait: '拨一根弦', low: '拧紧', high: '放松', ok: '准了', play: '标准音', solo: '只听标准音', tap: '点一条弦，听标准音', hold: '长按一条弦，也能听标准音', str: n => n + ' 弦', set: '设置和分享', close: '关闭',
     deny: '听不到声音。请允许使用麦克风，再点一下。', none: '找不到麦克风', busy: '麦克风没有启动，再点一下试试',
     peg: (n, l) => `只听第 ${n} 弦 ${l}`, share: '分享此应用', scan: '用手机相机扫描此二维码即可打开应用。', wa: '通过 WhatsApp 分享', copy: '复制链接', copied: '已复制', more: '更多分享方式',
-    rel: '更新记录', priv: '声音只在这台手机里分析，不会录音或上传。', msg: '吉他调音器：拨一根弦，马上看到偏高还是偏低。' },
-  en: { auto: 'Auto', start: 'Tap to start', wait: 'Pluck a string', low: 'Tighten', high: 'Loosen', ok: 'In tune', play: 'Right note', hold: 'Hold a string to hear its note', str: n => 'String ' + n, set: 'Settings and share', close: 'Close',
+    rel: '更新记录', priv: '声音只在这台设备里分析，不会录音或上传。', msg: '吉他调音器：拨一根弦，马上看到偏高还是偏低。' },
+  en: { auto: 'Auto', start: 'Tap to start', wait: 'Pluck a string', low: 'Tighten', high: 'Loosen', ok: 'In tune', play: 'Right note', solo: 'Notes only', tap: 'Tap a string to hear its note', hold: 'Hold a string to hear its note', str: n => 'String ' + n, set: 'Settings and share', close: 'Close',
     deny: 'I can’t hear anything. Allow the microphone, then tap again.', none: 'No microphone found', busy: 'The microphone didn’t start. Tap to try again.',
     peg: (n, l) => `Listen only for string ${n}, ${l}`, share: 'Share this app', scan: 'Scan this QR code with your phone camera to open the app.', wa: 'Share on WhatsApp', copy: 'Copy link', copied: 'Copied', more: 'More ways',
-    rel: 'What’s new', priv: 'Sound is analysed on this phone only. Nothing is recorded or uploaded.', msg: 'Guitar tuner: pluck a string and see at once if it is flat or sharp.' },
-  ms: { auto: 'Auto', start: 'Tekan untuk mula', wait: 'Petik satu tali', low: 'Ketatkan', high: 'Longgarkan', ok: 'Tepat', play: 'Nada tepat', hold: 'Tekan lama satu tali untuk dengar nadanya', str: n => 'Tali ' + n, set: 'Tetapan dan kongsi', close: 'Tutup',
+    rel: 'What’s new', priv: 'Sound is analysed on this device only. Nothing is recorded or uploaded.', msg: 'Guitar tuner: pluck a string and see at once if it is flat or sharp.' },
+  ms: { auto: 'Auto', start: 'Tekan untuk mula', wait: 'Petik satu tali', low: 'Ketatkan', high: 'Longgarkan', ok: 'Tepat', play: 'Nada tepat', solo: 'Nada sahaja', tap: 'Tekan satu tali untuk dengar nadanya', hold: 'Tekan lama satu tali untuk dengar nadanya', str: n => 'Tali ' + n, set: 'Tetapan dan kongsi', close: 'Tutup',
     deny: 'Tiada bunyi. Benarkan mikrofon, kemudian tekan lagi.', none: 'Mikrofon tidak dijumpai', busy: 'Mikrofon tidak bermula. Tekan untuk cuba lagi.',
     peg: (n, l) => `Dengar tali ${n} sahaja, ${l}`, share: 'Kongsi aplikasi ini', scan: 'Imbas kod QR ini dengan kamera telefon untuk membuka aplikasi.', wa: 'Kongsi melalui WhatsApp', copy: 'Salin pautan', copied: 'Disalin', more: 'Cara lain',
-    rel: 'Apa yang baharu', priv: 'Bunyi dianalisis dalam telefon ini sahaja. Tiada rakaman atau muat naik.', msg: 'Penala gitar: petik satu tali dan terus nampak rendah atau tinggi.' },
+    rel: 'Apa yang baharu', priv: 'Bunyi dianalisis dalam peranti ini sahaja. Tiada rakaman atau muat naik.', msg: 'Penala gitar: petik satu tali dan terus nampak rendah atau tinggi.' },
 };
 const IN_TUNE = 3, OUT_AGAIN = 5, HOLD_MS = 2500, DONE_MS = 450, OFF_MS = 300;   // cents, cents, how long a reading stays, how long it must stay true, or stay off
 const $ = id => document.getElementById(id), body = document.body, S = Pitch.STRINGS;
@@ -47,7 +51,7 @@ const store = (k, v) => { try { if (v === undefined) return localStorage.getItem
 let lang = store('gtuner.lang') || (/^zh/i.test(navigator.language) ? 'zh' : /^ms/i.test(navigator.language) ? 'ms' : 'en');
 if (!T[lang]) lang = 'en';
 const t = k => T[lang][k];
-let hint = 'start', locked = null, active = null;
+let hint = 'start', locked = null, active = null, solo = false;
 
 /* ---------- screen ---------- */
 (function ruler() {
@@ -61,7 +65,7 @@ let hint = 'start', locked = null, active = null;
 S.forEach((s, i) => {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'peg'; b.innerHTML = '<i>' + s.name + '</i>';
-  b.onclick = () => { if (tone.long) { tone.long = false; if (tone.due !== null) playTone(tone.due); return; } stopTone(); setLock(locked === i ? null : i); if (!mic.on) startMic(); };
+  b.onclick = () => { if (tone.long) { tone.long = false; if (tone.due !== null) playTone(tone.due); return; } if (solo) return playTone(i); stopTone(); setLock(locked === i ? null : i); if (!mic.on) startMic(); };
   // a short tap listens for this string only; holding it plays the string's right note
   b.onpointerdown = () => { tone.long = false; tone.due = null; clearTimeout(tone.wait); tone.down = true; tone.wait = setTimeout(() => { tone.long = true; playTone(i); }, 380); };
   b.onpointerup = () => { clearTimeout(tone.wait); tone.down = false; if (tone.due !== null) playTone(tone.due); };   // iPhone may only allow sound once the finger lifts
@@ -79,23 +83,23 @@ function setLock(i) {
 function state(s) {
   if (body.dataset.state !== s) body.dataset.state = s;
   if (s === 'off' || s === 'wait') { body.classList.remove('held'); mark(null); }
-  $('go').tabIndex = s === 'off' ? 0 : -1;
+  $('go').tabIndex = s === 'off' && !solo ? 0 : -1;
   $('read').setAttribute('aria-hidden', s === 'off' || s === 'wait');
   if (s === 'wait') hint = 'wait';
-  $('hint').textContent = t(hint);
+  $('hint').textContent = solo ? '' : t(hint);
 }
 function mark(i) { if (active !== i) { active = i; pegs.forEach((p, k) => p.classList.toggle('on', k === i)); } }
 function speak() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-t]').forEach(n => { n.textContent = t(n.dataset.t); });
-  $('auto').textContent = t('auto'); $('hint').textContent = t(hint);
+  $('auto').textContent = t('auto'); $('hint').textContent = solo ? '' : t(hint);
   $('info-btn').setAttribute('aria-label', t('set')); $('info-x').setAttribute('aria-label', t('close')); $('go').setAttribute('aria-label', t('start'));
-  pegs.forEach((p, i) => p.setAttribute('aria-label', t('peg')(S[i].n, S[i].name)));
+  pegs.forEach((p, i) => p.setAttribute('aria-label', solo ? `${t('play')} ${t('str')(S[i].n)} ${S[i].name}` : t('peg')(S[i].n, S[i].name)));
   document.querySelectorAll('#lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === lang));
   $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(t('msg') + ' ' + APP_URL);
   $('ver').textContent = WhatsNew.label(RELEASES);
   if (window.LearnReady) Learn.label();
-  $('hold').lastChild.textContent = t('hold');
+  $('solo').children[1].textContent = t('solo'); $('hold').textContent = t(solo ? 'tap' : 'hold');
   if (shown) paintWords(shown.state, shown.c, shown.i);
 }
 
@@ -195,6 +199,18 @@ function stopTone() {
   if (body.dataset.state === 'play') { hint = mic.on ? 'wait' : 'start'; state(mic.on ? 'wait' : 'off'); }
 }
 
+/* ---------- notes only ----------
+   On: the microphone is off, and one tap on a string plays its right note. Off: back to tuning. */
+function setSolo(on, listen) {
+  if (solo === on) return;
+  tone.due = null; clearTimeout(tone.wait); stopTone(); solo = on;
+  body.classList.toggle('solo', on); $('solo').setAttribute('aria-checked', on); $('auto').disabled = $('go').disabled = on;
+  hint = 'start'; setLock(null);
+  if (on) { mic.want = false; if (mic.on) stopMic('start'); }
+  speak(); if (!mic.on) state('off');
+  if (!on && listen) startMic();
+}
+
 /* ---------- strings that move with the sound ---------- */
 const cv = $('strings'), g = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const THICK = [5.2, 4.4, 3.6, 2.8, 2.1, 1.6];
@@ -206,14 +222,14 @@ function size() {
 function drawStrings(now) {
   if (!W || !H) return;
   g.clearRect(0, 0, W, H);
-  const step = W / 6, ok = body.dataset.state === 'ok';
+  const step = W / 6, fat = Math.max(1, Math.min(1.5, W / 460)), ok = body.dataset.state === 'ok';
   const fade = g.createLinearGradient(0, 0, 0, H * .35), bronze = ok ? '190,235,205' : '214,160,96', steel = ok ? '225,250,235' : '232,224,214';
   const col = i => (i < 4 ? bronze : steel);
   for (let i = 0; i < 6; i++) {
     const x = step * (i + .5), on = i === active, amp = on && !still ? Math.min(11, 2 + energy * 90) * Math.min(1, energy * 60) : 0;
     const paint = (rgb, al) => { const f = g.createLinearGradient(0, 0, 0, H * .4); f.addColorStop(0, `rgba(${rgb},0)`); f.addColorStop(1, `rgba(${rgb},${al})`); return f; };
     const curve = off => { g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(x + off * 2, H / 2, x, H); g.stroke(); };
-    g.lineWidth = THICK[i]; g.lineCap = 'butt';
+    g.lineWidth = THICK[i] * fat; g.lineCap = 'butt';
     if (amp > .3) {
       for (let k = -3; k <= 3; k++) { g.strokeStyle = paint(col(i), .17); curve(amp * k / 3); }
       g.strokeStyle = paint(col(i), .95); curve(amp * Math.sin(now * .055));
@@ -298,6 +314,7 @@ function frame(now) {
 
 /* ---------- buttons ---------- */
 $('go').onclick = startMic;
+$('solo').onclick = () => setSolo(!solo, true);
 $('auto').onclick = () => { setLock(null); if (!mic.on) startMic(); };
 const dlg = $('info');
 $('info-btn').onclick = () => dlg.showModal();
