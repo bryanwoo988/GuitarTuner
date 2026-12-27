@@ -127,7 +127,7 @@ dialog[open]{animation:up .25s ease}
 .ends{display:flex;justify-content:space-between;margin:4px 0 0;font-size:13px;color:var(--dim)}
 .sylls{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
 .syll{display:flex;flex-direction:column;align-items:center;gap:7px;padding:4px 0;border-radius:14px}
-.syll b{font-size:31px;font-weight:800;line-height:1.1} .syll b.w{font-size:13.5px;line-height:1.9} .syll u{text-decoration:none;color:var(--brass);font-size:1.25em}
+.syll b{font-size:31px;font-weight:800;line-height:1.1} .syll b.w{font-size:12px;line-height:2.1;padding:0 2px} .syll u{text-decoration:none;color:var(--brass);font-size:1.25em}
 .syll small{font-size:14px!important} .syll i{font-style:normal;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--brass);color:#2a1808;font-weight:800;font-size:19px;transition:transform .15s}
 .syll.hot i{transform:scale(1.18)}
 .hero{text-align:center;margin:-18px 0 10px} .hero b{display:block;font-size:60px;font-weight:800;line-height:1.15} .hero span{color:var(--dim);font-weight:600}
