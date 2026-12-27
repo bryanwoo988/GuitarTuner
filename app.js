@@ -2,6 +2,10 @@
 'use strict';
 const APP_URL = 'https://bryanwoo988.github.io/GuitarTuner/';
 const RELEASES = [
+  { v: '1.3.0', date: '2026-12-27', at: '2026-12-27T11:29:00Z', notes: {
+    zh: ['刷弦节奏页可以换和弦，八个都能选', '播着的时候也能换，拍子不停'],
+    en: ['The strumming page lets you change the chord, all eight of them', 'Change it while it plays and the beat goes on'],
+    ms: ['Halaman rentak strum kini boleh tukar kord, kelapan-lapannya', 'Boleh ditukar semasa dimainkan, rentak tidak berhenti'] } },
   { v: '1.2.1', date: '2026-12-27', at: '2026-12-27T11:05:00Z', notes: {
     zh: ['小书本里的声音换了播放方式，避免按了没有声音', '往下滑时，标题不再和内容叠在一起'],
     en: ['Sounds in the book are played a different way, so a press should not stay silent', 'The title no longer overlaps the page when you scroll'],
@@ -141,15 +145,28 @@ function sound(c, w) {                             // through the microphone's o
 /* With the microphone off, sounds go through the page's <audio>, the way a song would. On an iPhone
    the silent switch mutes the sound engine (Web Audio) when the microphone is off, and that engine can
    also fall silent after the microphone has been on, with its clock still running. */
-const RATE = 44100, out = { el: $('out'), id: 0, url: null, over: null };
-out.el.onpause = out.el.onended = () => { const f = out.over; if (f && out.el.paused) { out.over = null; f(); } };       // it ended, or the phone stopped it
-document.addEventListener('click', () => out.el.load(), { once: true, capture: true });       // a first tap lets it play later, when a long press has no tap of its own yet
-function playOut(wave, over) {
-  const el = out.el, id = ++out.id, old = out.url;
-  out.over = null; el.src = out.url = URL.createObjectURL(new Blob([Tones.wav(wave, RATE)], { type: 'audio/wav' }));
+const RATE = 44100, out = { els: [$('out'), $('out2')], now: 0, urls: [], id: 0, over: null, lag: .04 };
+out.els.forEach((el, k) => { el.onpause = el.onended = () => { const f = out.over; if (f && k === out.now && el.paused) { out.over = null; f(); } }; });       // it ended, or the phone stopped it
+document.addEventListener('click', () => out.els.forEach(el => el.load()), { once: true, capture: true });       // a first tap lets them play later, when a long press has no tap of its own yet
+/* join: a time in the sound now playing. The new one is made ready in the second <audio> and takes over right there, so the beat goes on. */
+function playOut(wave, over, join) {
+  const id = ++out.id, was = out.els[out.now], k = join === undefined ? out.now : 1 - out.now, el = out.els[k], old = out.urls[k], mine = () => id === out.id;
+  out.over = null; if (join !== undefined) el.pause();
+  el.src = out.urls[k] = URL.createObjectURL(new Blob([Tones.wav(wave, RATE)], { type: 'audio/wav' }));
   if (old) URL.revokeObjectURL(old);
-  const mine = () => id === out.id, ready = el.play().then(() => { if (mine()) out.over = over; });
-  return { ready, time: () => el.currentTime, stop: () => { if (mine()) { out.id++; out.over = null; el.pause(); } } };
+  const start = () => { const t0 = performance.now(); return el.play().then(() => {
+    if (!mine()) return;
+    if (k !== out.now) { out.now = k; was.pause(); out.lag = Math.max(0, Math.min(.15, (performance.now() - t0) / 1000 - el.currentTime)); }
+    out.over = over; }); };
+  let ready;
+  if (join === undefined) ready = start();
+  else { el.load(); ready = new Promise((yes, no) => { const wait = () => {
+    if (!mine()) return no();
+    const late = was.currentTime - join;
+    if (was.ended || late >= -out.lag) { if (late > .04) el.currentTime = late + out.lag; return start().then(yes, no); }
+    if (was.paused) return no();
+    requestAnimationFrame(wait); }; wait(); }); }
+  return { ready, time: () => el.currentTime, stop: () => { if (mine()) { out.id++; out.over = null; out.els.forEach(e => e.pause()); } } };
 }
 
 /* ---------- the right note ----------

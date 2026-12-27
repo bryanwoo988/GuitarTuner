@@ -26,14 +26,15 @@ if (q.get('pages')) { p.remove(); document.body.style.display = 'flex';
       if (k === 'change' && arg) tap('[data-v=nylon]');
       if (q.get('top')) d.documentElement.style.setProperty('--t', q.get('top') + 'px');           // &top=59 is an iPhone with a Dynamic Island
       setTimeout(() => { d.getElementById('learn').scrollTop = +q.get('y') || 0; }, 300);         // &y=200 scrolls the pages
-      if (q.get('probe')) probe(d, d.getElementById('out')); };
+      if (q.get('probe')) probe(d); };
     f.src = '../'; document.body.append(f); }); }
-/* &probe=1: press play in a page and the corner tells how loud the real output is and how far the lights are from it */
-function probe(d, el) { let lit = null, at = 0, said = []; const n = document.getElementById('n'); n.style.background = '#fff';
-  el.addEventListener('playing', () => { if (el.probed) return; el.probed = true; const c = new AudioContext(), a = c.createAnalyser(), b = new Float32Array(a.fftSize = 512), past = []; let top = 0, hit = 0;
-    c.createMediaStreamSource(el.captureStream()).connect(a);
-    setInterval(() => { a.getFloatTimeDomainData(b); const now = performance.now(), v = Math.sqrt(b.reduce((s, x) => s + x * x, 0) / b.length), old = past.length > 8 ? Math.min(...past.slice(-8)) : 9; top = Math.max(top, v); past.push(v);
-      if (v > .03 && v > old * 1.7 && now - hit > 200) { hit = now; if (at && Math.abs(hit - at) < 200) said.push(Math.round(at - hit)); }
-      const h = d.querySelector('.slot.hot'); if (h !== lit) { lit = h; if (h) { at = now; if (Math.abs(hit - at) < 200) said.push(Math.round(at - hit)); } }
-      n.textContent = `loudest ${top.toFixed(2)}, light minus sound (ms): ${said.join(' ')}`; }, 4); }); }
+/* &probe=1: press play in a page and the corner tells how loud the real output is, how far the lights are from it, and the time from one sound to the next */
+function probe(d) { let c, a, b, lit = null, at = 0, top = 0, hit = 0, past = []; const said = [], gaps = [], n = document.getElementById('n'); n.style.cssText += ';background:#fff;right:4px;z-index:9';
+  ['out', 'out2'].forEach(id => { const el = d.getElementById(id); el.addEventListener('playing', () => { if (el.probed) return; el.probed = true;
+    if (!c) { c = new AudioContext(); a = c.createAnalyser(); b = new Float32Array(a.fftSize = 512); setInterval(look, 4); }
+    c.createMediaStreamSource(el.captureStream()).connect(a); }); });
+  function look() { a.getFloatTimeDomainData(b); const now = performance.now(), v = Math.sqrt(b.reduce((s, x) => s + x * x, 0) / b.length), old = past.length > 8 ? Math.min(...past.slice(-8)) : 9; top = Math.max(top, v); past.push(v);
+    if (v > .02 && v > old * 1.6 && now - hit > 200) { if (hit) gaps.push(Math.round(now - hit)); hit = now; if (at && Math.abs(hit - at) < 180) said.push(Math.round(at - hit)); }
+    const h = d.querySelector('.slot.hot'); if (h !== lit) { lit = h; if (h) { at = now; if (Math.abs(hit - at) < 180) said.push(Math.round(at - hit)); } }
+    n.textContent = `loudest ${top.toFixed(2)} | light minus sound (ms): ${said.join(' ')} | sound to sound (ms): ${gaps.join(' ')}`; } }
 </script>

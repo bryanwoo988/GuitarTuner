@@ -145,6 +145,15 @@ dialog[open]{animation:up .25s ease}
 .step{position:relative;padding-left:14px} .step>i{position:absolute;left:10px;top:10px;width:25px;height:25px;font-size:14px}
 .warn{display:flex;gap:12px;align-items:flex-start;background:#4a2415} .warn>svg{width:28px!important;flex:none;color:var(--high)} .warn p{margin:0} .warn b{font-size:17px} .warn span{color:#e3c4b0}
 .round-chips{display:flex;justify-content:space-between;margin-bottom:14px} .round-chips button{width:42px;height:42px;border-radius:50%;background:rgba(248,236,219,.09);font-weight:700;font-size:18px} .eight button{width:38px;height:40px;border-radius:20px}
+.speed{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;margin-top:4px} .speed .legend{margin:0;gap:8px 16px;font-weight:600} #page .speed+.note{margin-top:14px}
+/* the strumming page's chords and play button: always in reach at the bottom, and after the last line once scrolled there */
+#dock{position:sticky;bottom:0;z-index:2;border-radius:28px 28px 0 0;background:#33211a;box-shadow:0 -1px 0 #5a4437,0 -14px 24px rgba(26,17,13,.55)} #dock:empty{display:none}
+#dock>div{width:min(100%,460px);margin:0 auto;padding:14px 20px calc(var(--b) + 14px)} #dock h3{margin:0 0 9px;font-size:14px;font-weight:600;color:var(--dim)}
+#dock .round-chips{margin:0 0 12px} #dock .eight button{width:40px;height:40px;font-size:16.5px;padding:0}
+.go{display:flex;gap:12px} .go>span{flex:none;width:104px;border-radius:20px;background:#2e1e16} .go>span svg{display:block;width:100%;height:auto;stroke-linecap:round} .go .big{flex:1;margin:0;font-size:21px}
+.sq,#dock .playing svg:not(.sq){display:none} #dock .playing .sq{display:block}
+@media (max-height:740px){#dock h3{display:none}.go>span{width:80px}#dock>div{padding-top:12px}}
+@media (max-height:480px){#dock{position:static}}
 .round-chips button[aria-pressed=true]{background:var(--brass);color:#2a1808;font-weight:800}
 .table{display:grid;gap:8px;margin-top:10px} .table p{display:grid;grid-template-columns:1fr 1fr 1fr;margin:0;padding:0 16px;font-size:13.5px;color:var(--dim)} .table p span:last-child{padding-left:0}
 .table button{display:grid;grid-template-columns:1fr 1fr 1fr 24px;align-items:center;text-align:left;min-height:54px;padding:0 16px;border-radius:18px;background:#2e1e16;font-size:22px} .table svg{width:22px;height:22px;color:var(--dim)} .table .playing svg:last-child{color:var(--brass)}

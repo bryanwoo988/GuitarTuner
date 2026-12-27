@@ -23,3 +23,13 @@ test('memory tricks are true', () => {
   for (let i = 0; i < 7; i++) assert.equal(((gaps[i + 1] - gaps[i]) + 12) % 12, [2, 6].includes(i) ? 1 : 2);
 });
 test('the tab example is the C chord', () => T.TAB.forEach(([s, f]) => assert.equal(T.CHORDS.C[0][6 - s], String(f))));
+test('each strummed chord, down and up, holds its own notes and never clips', () => {
+  const N = require('../tones.js'), P = require('../pitch.js'), rate = 44100;
+  for (const k of Object.keys(T.CHORDS)) for (const up of [false, true]) {
+    let f = T.midis(k).filter(m => m !== null).map(P.hz); if (up) f = f.slice(-4).reverse();
+    const w = N.strum(f, rate, up ? .012 : .022, up ? 1.6 : 2.6), d = w.subarray(rate * .3 | 0, (rate * .3 | 0) + 32768);
+    const pow = x => { let a = 0, b = 0; for (let i = 0; i < d.length; i++) { const v = .5 - .5 * Math.cos(2 * Math.PI * i / d.length); a += v * d[i] * Math.cos(2 * Math.PI * x * i / rate); b += v * d[i] * Math.sin(2 * Math.PI * x * i / rate); } return Math.hypot(a, b); };
+    const inside = Math.min(...f.map(pow)), wrong = Math.max(...[1, -1].map(s => pow(f[0] * Math.pow(2, s / 12))));       // a semitone away nothing should sound
+    assert.ok(inside > 5 * wrong, `${k} ${up}: ${inside.toFixed(1)} against ${wrong.toFixed(1)}`); assert.ok(w.every(v => Math.abs(v) <= .91));
+  }
+});

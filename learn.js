@@ -13,7 +13,7 @@ const Learn = (() => {
       nums: '弦的号码', thick: '最粗', thin: '最细',
       r1: '六条空弦，从粗到细', r1en: 'Open strings', phrase: [['饿', 'è'], ['啊', 'a'], ['弟', 'dì'], ['哥', 'gē'], ['爸', 'bà'], ['饿', 'è']], r2: '哪些音贴在一起', r2b: 'E F 贴，B C 贴，其他都要隔一格', dot: '小点是升音 Sharp，例如 C♯', r3: '没有调音器，也能对音', r3b: '按第 5 格，等于更细那条的空弦', r3c: '只有 3 弦，按第 4 格', r4: '第 12 格', r4b: '过了 12 格，从头再来', r4c: '音名和空弦一样，只是更高',
       all: '全部', major: ['大和弦', 'Major'], minor: ['小和弦', 'Minor'], fingers: ['食指', '中指', '无名指'], mute: '不弹', open: '空弦，不用按',
-      pats: [['全部向下', '先练稳'], ['一下一上', '手像钟摆'], ['下、下上、上下上', '很多歌都能用']], down: ['向下', 'Down'], up: ['向上', 'Up'], speed: ['慢', '中', '快'], swing: '手一直上下摆，没刷到弦的那一下也照摆。', hold: '左手按 C 和弦',
+      pats: [['全部向下', '先练稳'], ['一下一上', '手像钟摆'], ['下、下上、上下上', '很多歌都能用']], down: ['向下', 'Down'], up: ['向上', 'Up'], speed: ['慢', '中', '快'], swing: '手一直上下摆，没刷到弦的那一下也照摆。', hold: ['左手按哪个和弦', 'Chord'],
       t1: '一条线是一条弦', t1b: '最上面是最细的 1 弦', t2: '数字是第几格', t2b: '0 是空弦，不用按', t3: '叠在一起，同时弹', t3b: '分开写，就一个一个弹', follow: '跟着谱听',
       tapNote: '点一个音，听它', capoAt: ['不夹', n => `夹第 ${n} 格`], capoTip: '夹在品丝后面一点，不要压在品丝上。', shape: '你按', sounds: '听起来是',
       steel: ['钢弦', 'Steel'], nylon: ['尼龙弦', 'Nylon'], which: { steel: '琴桥上有六颗小钉，就是钢弦。', nylon: '弦在琴桥上打结，就是尼龙弦。' }, wood: '这里教的是木吉他。',
@@ -26,7 +26,7 @@ const Learn = (() => {
       nums: 'String numbers', thick: 'thickest', thin: 'thinnest',
       r1: 'The six open strings, thick to thin', phrase: [['Every'], ['Apple'], ['Dropped'], ['Grandma'], ['Baked'], ['Extra']], r2: 'Which notes touch', r2b: 'E F touch, B C touch, the rest skip one', dot: 'The small dots are sharps, like C♯', r3: 'Tuning without a tuner', r3b: 'Fret 5 is the next thinner open string', r3c: 'Only string 3 uses fret 4', r4: 'Fret 12', r4b: 'At fret 12 it all starts again', r4c: 'Same names as the open strings, just higher',
       all: 'All', major: ['Major'], minor: ['Minor'], fingers: ['Index', 'Middle', 'Ring'], mute: 'Don’t play', open: 'Open string',
-      pats: [['All down', 'Get it steady first'], ['Down and up', 'Like a pendulum'], ['Down, down‑up, up‑down‑up', 'Fits many songs']], down: ['Down'], up: ['Up'], speed: ['Slow', 'Medium', 'Fast'], swing: 'Keep your hand swinging, even on the beats where you miss the strings.', hold: 'Left hand holds a C chord',
+      pats: [['All down', 'Get it steady first'], ['Down and up', 'Like a pendulum'], ['Down, down‑up, up‑down‑up', 'Fits many songs']], down: ['Down'], up: ['Up'], speed: ['Slow', 'Medium', 'Fast'], swing: 'Keep your hand swinging, even on the beats where you miss the strings.', hold: ['Left hand chord'],
       t1: 'One line is one string', t1b: 'The top line is string 1, the thinnest', t2: 'The number is the fret', t2b: '0 is an open string', t3: 'Stacked: play together', t3b: 'Apart: play one by one', follow: 'Hear the tab',
       tapNote: 'Tap a note to hear it', capoAt: ['No capo', n => 'Fret ' + n], capoTip: 'Clip it just behind the fret, not on top of it.', shape: 'You hold', sounds: 'It sounds as',
       steel: ['Steel'], nylon: ['Nylon'], which: { steel: 'Six small pins on the bridge: steel strings.', nylon: 'Strings tied at the bridge: nylon strings.' }, wood: 'This is for acoustic guitars.',
@@ -39,7 +39,7 @@ const Learn = (() => {
       nums: 'Nombor tali', thick: 'paling tebal', thin: 'paling nipis',
       r1: 'Enam tali kosong, tebal ke nipis', phrase: [['Emak'], ['Ambil'], ['Dua'], ['Gula'], ['Baru'], ['Enak']], r2: 'Not mana yang rapat', r2b: 'E F rapat, B C rapat, yang lain langkau satu', dot: 'Titik kecil ialah not sharp, contohnya C♯', r3: 'Tala tanpa penala', r3b: 'Fret 5 sama dengan tali kosong lebih nipis', r3c: 'Hanya tali 3 guna fret 4', r4: 'Fret 12', r4b: 'Di fret 12, semuanya bermula semula', r4c: 'Nama sama dengan tali kosong, cuma lebih tinggi',
       all: 'Semua', major: ['Major'], minor: ['Minor'], fingers: ['Telunjuk', 'Tengah', 'Manis'], mute: 'Jangan petik', open: 'Tali kosong',
-      pats: [['Semua ke bawah', 'Biar stabil dahulu'], ['Bawah dan atas', 'Macam bandul jam'], ['Bawah, bawah‑atas, atas‑bawah‑atas', 'Sesuai untuk banyak lagu']], down: ['Bawah'], up: ['Atas'], speed: ['Perlahan', 'Sederhana', 'Laju'], swing: 'Tangan terus berayun, walaupun pada ketukan yang tidak kena tali.', hold: 'Tangan kiri pegang kord C',
+      pats: [['Semua ke bawah', 'Biar stabil dahulu'], ['Bawah dan atas', 'Macam bandul jam'], ['Bawah, bawah‑atas, atas‑bawah‑atas', 'Sesuai untuk banyak lagu']], down: ['Bawah'], up: ['Atas'], speed: ['Perlahan', 'Sederhana', 'Laju'], swing: 'Tangan terus berayun, walaupun pada ketukan yang tidak kena tali.', hold: ['Kord tangan kiri'],
       t1: 'Satu garis ialah satu tali', t1b: 'Garis paling atas ialah tali 1, paling nipis', t2: 'Nombor ialah fret', t2b: '0 ialah tali kosong', t3: 'Bertindan: petik serentak', t3b: 'Berasingan: petik satu demi satu', follow: 'Dengar tab ini',
       tapNote: 'Tekan satu not untuk dengar', capoAt: ['Tanpa kapo', n => 'Fret ' + n], capoTip: 'Kepit betul-betul di belakang fret, bukan di atasnya.', shape: 'Anda pegang', sounds: 'Bunyinya',
       steel: ['Tali keluli'], nylon: ['Tali nilon'], which: { steel: 'Ada enam pin kecil pada bridge: tali keluli.', nylon: 'Tali diikat pada bridge: tali nilon.' }, wood: 'Ini untuk gitar akustik.',
@@ -56,6 +56,7 @@ const Learn = (() => {
   const box = (x, y, w, h, r, f, o = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" stroke="none" ${o}/>`;
   const word = (x, y, s, z, c = INK, w = 700, a = 'middle') => `<text x="${x}" y="${y + z * .36}" font-size="${z}" font-weight="${w}" fill="${c}" stroke="none" text-anchor="${a}">${s}</text>`;
   const SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5ZM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>';
+  const STOP = '<svg class="sq" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>';
   function chordArt(k, x, y, w, h, big) {
     const [s, f] = Y.CHORDS[k], g = w / 5, q = h / 3; let o = '';
     for (let i = 1; i <= 3; i++) o += line(x, y + q * i, x + w, y + q * i, EDGE, big ? 3 : 1.8);
@@ -94,7 +95,7 @@ const Learn = (() => {
   };
 
   /* ---------- sound ---------- */
-  let quiet = null, marks = [], turn = 0, loop = 0;
+  let quiet = null, live = null, turn = 0, loop = 0;
   const cache = {};
   const kept = (key, make) => cache[key] || (cache[key] = make());
   const strumWave = (chord, capo, up) => kept([chord, capo, up].join(), () => {
@@ -102,31 +103,40 @@ const Learn = (() => {
     return Tones.strum(f, RATE, up ? .012 : .022, up ? 1.6 : 2.6);
   });
   const noteWave = midi => kept('n' + midi, () => Tones.note(Pitch.hz(midi), RATE, 2.2));
-  function hush() { turn++; if (quiet) quiet(); quiet = null; cancelAnimationFrame(loop); marks.forEach(m => m.el.forEach(e => e.classList.remove('hot'))); marks = []; page.querySelectorAll('.playing').forEach(b => b.classList.remove('playing')); }
+  const dark = m => m.el.forEach(e => e.classList.remove('hot'));
+  function hush() { turn++; if (quiet) quiet(); quiet = null; cancelAnimationFrame(loop); if (live) live.marks.forEach(dark); live = null; root.querySelectorAll('.playing').forEach(b => b.classList.remove('playing')); }
   /* events: { at, wave, vol, cut, el } — cut stops the sound before it, el lights up while it sounds.
-     The lights follow the sound that is really playing, so they stand still if it does not. */
-  function play(ev, btn, end) {
-    hush(); const mine = turn, p = playOut(Tones.mix(ev, RATE, end), hush); quiet = p.stop;
+     The lights follow the sound that is really playing, so they stand still if it does not.
+     join: the moment in the sound now playing where this one takes over */
+  function play(ev, btn, end, join, tag) {
+    if (!live) join = undefined;
+    if (join === undefined) hush();
+    const mine = ++turn, p = playOut(Tones.mix(ev, RATE, end), hush, join); quiet = p.stop;
     if (btn) btn.classList.add('playing');
     p.ready.then(() => {
       if (mine !== turn) return;
-      marks = ev.filter(e => e.el).map(e => ({ on: e.at, el: [].concat(e.el).filter(Boolean) }));
-      const step = () => { if (mine !== turn) return; const n = p.time(); let k = -1;
-        marks.forEach((m, i) => { if (n >= m.on) k = i; });
-        marks.forEach((m, i) => { if (i !== k) m.el.forEach(e => { if (k < 0 || !marks[k].el.includes(e)) e.classList.remove('hot'); }); }); if (k >= 0) marks[k].el.forEach(e => e.classList.add('hot'));
-        loop = requestAnimationFrame(step); };
-      loop = requestAnimationFrame(step);
+      if (live) live.marks.forEach(dark);
+      live = { time: p.time, tag, marks: ev.filter(e => e.el).map(e => ({ on: e.at, el: [].concat(e.el).filter(Boolean) })) };
+      cancelAnimationFrame(loop); loop = requestAnimationFrame(light);
     }, () => { if (mine === turn) hush(); });
+  }
+  function light() {
+    if (!live) return;
+    const n = live.time(); let on = null;
+    live.marks.forEach(m => { if (n >= m.on) on = m; });
+    live.marks.forEach(m => { if (m !== on) m.el.forEach(e => { if (!on || !on.el.includes(e)) e.classList.remove('hot'); }); });
+    if (on) on.el.forEach(e => e.classList.add('hot'));
+    loop = requestAnimationFrame(light);
   }
   const chime = (chord, capo, btn) => play([{ at: 0, wave: strumWave(chord, capo || 0, false) }], btn, 2.5);
   const pluck = (midi, el) => play([{ at: 0, wave: noteWave(midi), el }], null, 1.4);
 
   /* ---------- pages ---------- */
-  const root = $('learn'), page = $('page');
+  const root = $('learn'), page = $('page'), dock = $('dock');
   const btnHear = (label, id = 'hear') => `<button class="btn main big" id="${id}" type="button">${SPK}<span>${label}</span></button>`;
   const seg = (list, on, name) => `<div class="chips" data-name="${name}">${list.map(([v, s]) => `<button type="button" class="chip" data-v="${v}" aria-pressed="${String(v) === String(on)}">${s}</button>`).join('')}</div>`;
-  const on = (sel, fn) => page.querySelectorAll(sel).forEach(e => { e.onclick = () => fn(e); });
-  const keep = { chords: 'all', note: 'C', capo: 2, kind: 'steel', pat: 0, bpm: 1 };
+  const on = (sel, fn) => root.querySelectorAll(sel).forEach(e => { e.onclick = () => fn(e); });
+  const keep = { chords: 'all', note: 'C', capo: 2, kind: 'steel', pat: 0, bpm: 1, strum: 'C' };
   const pick = (name, fn) => on(`[data-name=${name}] .chip`, e => { hush(); fn(e.dataset.v); });
 
   const draw = {
@@ -171,14 +181,19 @@ const Learn = (() => {
     strum() {
       const slot = p => [...Y.STRUMS[p]].map((c, i) => { const x = 26 + i * 40.5; return `<g class="slot" data-i="${i}">` + box(x - 17, 2, 34, 84, 12, 'transparent', 'class="lit"') + (c === '_' ? dot(x, 34, 3.5, EDGE) : arrow(x, 12, 44, c === 'U', c === 'U' ? '#74b8f5' : BR, 5.5)) + word(x, 74, i % 2 ? '&amp;' : i / 2 + 1, 15, i % 2 ? DIM : INK) + '</g>'; }).join('');
       page.innerHTML = Y.STRUMS.map((_, p) => `<button type="button" class="panel pat" data-p="${p}" aria-pressed="${p === keep.pat}"><h3><strong>${t('pats')[p][0]}</strong><span>${t('pats')[p][1]}</span></h3>${svg(335, 90, slot(p))}</button>`).join('') +
-        `<p class="legend"><span>${svg(16, 22, arrow(8, 2, 18, false, BR, 3.2))}${pair(t('down'))}</span><span>${svg(16, 22, arrow(8, 2, 18, true, '#74b8f5', 3.2))}${pair(t('up'))}</span></p>` +
-        seg(t('speed').map((s, i) => [i, s]), keep.bpm, 'bpm') + `<p class="note mid">${t('swing')}</p>` +
-        `<button class="btn main big" id="hear" type="button">${SPK}<span class="a">${t('hear')}</span><span class="b">${t('stop')}</span></button><p class="note mid">${t('hold')}</p>`;
-      const go = () => { const half = 60 / [60, 80, 100][keep.bpm] / 2, pat = Y.STRUMS[keep.pat], els = [...page.querySelectorAll(`.pat[data-p="${keep.pat}"] .slot`)];
-        const ev = []; for (let k = 0; k < 32; k++) { const ch = pat[k % 8]; ev.push(ch === '_' ? { at: k * half, el: els[k % 8] } : { at: k * half, el: els[k % 8], cut: true, vol: ch === 'U' ? .6 : k % 4 ? .8 : 1, wave: strumWave('C', 0, ch === 'U') }); } play(ev, $('hear'), 32 * half); };
-      on('.pat', e => { keep.pat = +e.dataset.p; page.querySelectorAll('.pat').forEach(x => x.setAttribute('aria-pressed', x === e)); go(); });
+        `<div class="speed">` + seg(t('speed').map((s, i) => [i, s]), keep.bpm, 'bpm') + `<p class="legend"><span>${svg(16, 22, arrow(8, 2, 18, false, BR, 3.2))}${t('down')[0]}</span><span>${svg(16, 22, arrow(8, 2, 18, true, '#74b8f5', 3.2))}${t('up')[0]}</span></p></div><p class="note mid">${t('swing')}</p>`;
+      dock.innerHTML = `<div><h3>${pair(t('hold'))}</h3><div class="round-chips eight">${Object.keys(Y.CHORDS).map(k => `<button type="button" data-k="${k}">${k}</button>`).join('')}</div>` +
+        `<div class="go"><span id="shape" aria-hidden="true"></span><button class="btn main big" id="hear" type="button">${SPK}${STOP}<span class="a">${t('hear')}</span><span class="b">${t('stop')}</span></button></div></div>`;
+      const shape = () => { $('shape').innerHTML = svg(104, 112, chordArt(keep.strum, 22, 28, 60, 70)); on('[data-k]', e => pickChord(e.dataset.k)); dock.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === keep.strum)); };
+      // while it plays, the new chord comes in on the next half-beat that can still be made ready, and the pattern goes on from there
+      const pickChord = k => { keep.strum = k; shape(); if (!live) return go(0); const [half, first] = live.tag, n = Math.ceil((live.time() + .2) / half); go((first + n) % 8, n * half); };
+      const go = (from, join) => { const half = 60 / [60, 80, 100][keep.bpm] / 2, pat = Y.STRUMS[keep.pat], els = [...page.querySelectorAll(`.pat[data-p="${keep.pat}"] .slot`)];
+        const ev = []; for (let n = 0; n < 32; n++) { const k = (from + n) % 8, ch = pat[k]; ev.push(ch === '_' ? { at: n * half, el: els[k] } : { at: n * half, el: els[k], cut: true, vol: ch === 'U' ? .6 : k % 4 ? .8 : 1, wave: strumWave(keep.strum, 0, ch === 'U') }); } play(ev, $('hear'), 32 * half, join, [half, from]); warm(); };
+      const warm = () => { const [k, up] = Object.keys(Y.CHORDS).flatMap(k => [[k, false], [k, true]]).find(([k, up]) => !cache[[k, 0, up].join()]) || []; if (k) setTimeout(() => { strumWave(k, 0, up); warm(); }, 60); };       // the other chords, worked out little by little so a change is quick
+      shape();
+      on('.pat', e => { keep.pat = +e.dataset.p; page.querySelectorAll('.pat').forEach(x => x.setAttribute('aria-pressed', x === e)); go(0); });
       pick('bpm', v => { keep.bpm = +v; page.querySelectorAll('[data-name=bpm] .chip').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === v)); });
-      on('#hear', e => (e.classList.contains('playing') ? hush() : go()));
+      on('#hear', e => (e.classList.contains('playing') ? hush() : go(0)));
     },
     tab() {
       const y = s => 40 + (s - 1) * 34, F = Object.fromEntries(Y.TAB); let o = '';
@@ -249,7 +264,7 @@ const Learn = (() => {
     $('learn-title').textContent = p === 'home' ? t('learn') : p === 'chord' ? '' : t(p)[0];
     if (p !== 'home' && p !== 'chord' && en(EN[p])) $('learn-title').insertAdjacentHTML('beforeend', en(EN[p]));
     $('learn-back').setAttribute('aria-label', t('back'));
-    draw[p](arg);
+    dock.innerHTML = ''; draw[p](arg);
     const n = ORDER[ORDER.indexOf(p) + 1];
     if (ORDER.includes(p) && n) page.insertAdjacentHTML('beforeend', `<button type="button" class="next" data-go="${n}" data-swap="1"><span>${t('next')}</span><i>${ORDER.indexOf(n) + 1}</i><b>${t(n)[0]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"/></svg></button>`);
     on('[data-go]', e => { const s = { learn: { p: e.dataset.go, arg: e.dataset.arg, deep: here.deep + (e.dataset.swap ? 0 : 1) } }; history[e.dataset.swap ? 'replaceState' : 'pushState'](s, ''); show(s); });
@@ -259,7 +274,7 @@ const Learn = (() => {
     hush(); const was = here; here = (s && s.learn) || null;
     root.hidden = !here; body.classList.toggle('learning', !!here);
     if (here) { if (!was) { resume = mic.on || mic.want; if (mic.on) stopMic('start'); else stopTone(); mic.want = false; } render(); }
-    else { page.innerHTML = ''; if (was) { $('book').focus({ preventScroll: true }); if (resume) startMic(); resume = false; } }
+    else { page.innerHTML = dock.innerHTML = ''; if (was) { $('book').focus({ preventScroll: true }); if (resume) startMic(); resume = false; } }
   }
   function open() { const s = { learn: { p: 'home', deep: 1 } }; history.pushState(s, ''); show(s); }
   function close() { history.go(-here.deep); }
