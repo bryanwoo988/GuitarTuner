@@ -35,15 +35,15 @@ const T = {
   zh: { auto: '自动', start: '点一下开始', wait: '拨一根弦', low: '拧紧', high: '放松', ok: '准了', play: '标准音', solo: '只听标准音', tap: '点一条弦，听标准音', hold: '长按一条弦，也能听标准音', str: n => n + ' 弦', set: '设置和分享', close: '关闭',
     deny: '听不到声音。请允许使用麦克风，再点一下。', none: '找不到麦克风', busy: '麦克风没有启动，再点一下试试',
     peg: (n, l) => `只听第 ${n} 弦 ${l}`, share: '分享此应用', scan: '用手机相机扫描此二维码即可打开应用。', wa: '通过 WhatsApp 分享', copy: '复制链接', copied: '已复制', more: '更多分享方式',
-    rel: '更新记录', priv: '声音只在这台手机里分析，不会录音或上传。', msg: '吉他调音器：拨一根弦，马上看到偏高还是偏低。' },
+    rel: '更新记录', priv: '声音只在这台设备里分析，不会录音或上传。', msg: '吉他调音器：拨一根弦，马上看到偏高还是偏低。' },
   en: { auto: 'Auto', start: 'Tap to start', wait: 'Pluck a string', low: 'Tighten', high: 'Loosen', ok: 'In tune', play: 'Right note', solo: 'Notes only', tap: 'Tap a string to hear its note', hold: 'Hold a string to hear its note', str: n => 'String ' + n, set: 'Settings and share', close: 'Close',
     deny: 'I can’t hear anything. Allow the microphone, then tap again.', none: 'No microphone found', busy: 'The microphone didn’t start. Tap to try again.',
     peg: (n, l) => `Listen only for string ${n}, ${l}`, share: 'Share this app', scan: 'Scan this QR code with your phone camera to open the app.', wa: 'Share on WhatsApp', copy: 'Copy link', copied: 'Copied', more: 'More ways',
-    rel: 'What’s new', priv: 'Sound is analysed on this phone only. Nothing is recorded or uploaded.', msg: 'Guitar tuner: pluck a string and see at once if it is flat or sharp.' },
+    rel: 'What’s new', priv: 'Sound is analysed on this device only. Nothing is recorded or uploaded.', msg: 'Guitar tuner: pluck a string and see at once if it is flat or sharp.' },
   ms: { auto: 'Auto', start: 'Tekan untuk mula', wait: 'Petik satu tali', low: 'Ketatkan', high: 'Longgarkan', ok: 'Tepat', play: 'Nada tepat', solo: 'Nada sahaja', tap: 'Tekan satu tali untuk dengar nadanya', hold: 'Tekan lama satu tali untuk dengar nadanya', str: n => 'Tali ' + n, set: 'Tetapan dan kongsi', close: 'Tutup',
     deny: 'Tiada bunyi. Benarkan mikrofon, kemudian tekan lagi.', none: 'Mikrofon tidak dijumpai', busy: 'Mikrofon tidak bermula. Tekan untuk cuba lagi.',
     peg: (n, l) => `Dengar tali ${n} sahaja, ${l}`, share: 'Kongsi aplikasi ini', scan: 'Imbas kod QR ini dengan kamera telefon untuk membuka aplikasi.', wa: 'Kongsi melalui WhatsApp', copy: 'Salin pautan', copied: 'Disalin', more: 'Cara lain',
-    rel: 'Apa yang baharu', priv: 'Bunyi dianalisis dalam telefon ini sahaja. Tiada rakaman atau muat naik.', msg: 'Penala gitar: petik satu tali dan terus nampak rendah atau tinggi.' },
+    rel: 'Apa yang baharu', priv: 'Bunyi dianalisis dalam peranti ini sahaja. Tiada rakaman atau muat naik.', msg: 'Penala gitar: petik satu tali dan terus nampak rendah atau tinggi.' },
 };
 const IN_TUNE = 3, OUT_AGAIN = 5, HOLD_MS = 2500, DONE_MS = 450, OFF_MS = 300;   // cents, cents, how long a reading stays, how long it must stay true, or stay off
 const $ = id => document.getElementById(id), body = document.body, S = Pitch.STRINGS;

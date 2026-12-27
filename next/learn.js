@@ -132,7 +132,7 @@ const Learn = (() => {
   const pluck = (midi, el) => play([{ at: 0, wave: noteWave(midi), el }], null, 1.4);
 
   /* ---------- pages ---------- */
-  const root = $('learn'), page = $('page'), dock = $('dock'), toc = $('toc');
+  const root = $('learn'), page = $('page'), dock = $('dock'), toc = $('toc'), low = matchMedia('(min-aspect-ratio:6/5) and (max-height:520px)');
   const btnHear = (label, id = 'hear') => `<button class="btn main big" id="${id}" type="button">${SPK}<span>${label}</span></button>`;
   const seg = (list, on, name) => `<div class="chips" data-name="${name}">${list.map(([v, s]) => `<button type="button" class="chip" data-v="${v}" aria-pressed="${String(v) === String(on)}">${s}</button>`).join('')}</div>`;
   const on = (sel, fn) => root.querySelectorAll(sel).forEach(e => { e.onclick = () => fn(e); });
@@ -179,8 +179,9 @@ const Learn = (() => {
       on('#hear', e => chime(k, 0, e));
     },
     strum() {
-      const slot = p => [...Y.STRUMS[p]].map((c, i) => { const x = 26 + i * 40.5; return `<g class="slot" data-i="${i}">` + box(x - 17, 2, 34, 84, 12, 'transparent', 'class="lit"') + (c === '_' ? dot(x, 34, 3.5, EDGE) : arrow(x, 12, 44, c === 'U', c === 'U' ? '#74b8f5' : BR, 5.5)) + word(x, 74, i % 2 ? '&amp;' : i / 2 + 1, 15, i % 2 ? DIM : INK) + '</g>'; }).join('');
-      page.innerHTML = Y.STRUMS.map((_, p) => `<button type="button" class="panel pat" data-p="${p}" aria-pressed="${p === keep.pat}"><h3><strong>${t('pats')[p][0]}</strong><span>${t('pats')[p][1]}</span></h3>${svg(335, 90, slot(p))}</button>`).join('') +
+      const q = low.matches, len = q ? 22 : 44;                       // a phone on its side: shorter arrows, so all three patterns fit
+      const slot = p => [...Y.STRUMS[p]].map((c, i) => { const x = 26 + i * 40.5; return `<g class="slot" data-i="${i}">` + box(x - 17, 2, 34, q ? 55 : 84, 12, 'transparent', 'class="lit"') + (c === '_' ? dot(x, q ? 19 : 34, 3.5, EDGE) : arrow(x, q ? 8 : 12, len, c === 'U', c === 'U' ? '#74b8f5' : BR, 5.5)) + word(x, q ? 45 : 74, i % 2 ? '&amp;' : i / 2 + 1, 15, i % 2 ? DIM : INK) + '</g>'; }).join('');
+      page.innerHTML = Y.STRUMS.map((_, p) => `<button type="button" class="panel pat" data-p="${p}" aria-pressed="${p === keep.pat}"><h3><strong>${t('pats')[p][0]}</strong><span>${t('pats')[p][1]}</span></h3>${svg(335, q ? 59 : 90, slot(p))}</button>`).join('') +
         `<div class="speed">` + seg(t('speed').map((s, i) => [i, s]), keep.bpm, 'bpm') + `<p class="legend"><span>${svg(16, 22, arrow(8, 2, 18, false, BR, 3.2))}${t('down')[0]}</span><span>${svg(16, 22, arrow(8, 2, 18, true, '#74b8f5', 3.2))}${t('up')[0]}</span></p></div><p class="note mid">${t('swing')}</p>`;
       dock.innerHTML = `<div><h3>${pair(t('hold'))}</h3><div class="round-chips eight">${Object.keys(Y.CHORDS).map(k => `<button type="button" data-k="${k}">${k}</button>`).join('')}</div>` +
         `${seg(t('speed').map((s, i) => [i, s]), keep.bpm, 'bpm')}<div class="go"><span id="shape" aria-hidden="true"></span><button class="btn main big" id="hear" type="button">${SPK}${STOP}<span class="a">${t('hear')}</span><span class="b">${t('stop')}</span></button></div></div>`;
@@ -259,6 +260,7 @@ const Learn = (() => {
 
   /* ---------- moving about: the phone's own back swipe works too ---------- */
   let here = null, resume = false;
+  low.addEventListener('change', () => { if (here && here.p === 'strum') { hush(); render(false); } });
   function render(top = true) {
     const { p, arg } = here;
     $('learn-title').textContent = p === 'home' ? t('learn') : p === 'chord' ? '' : t(p)[0];

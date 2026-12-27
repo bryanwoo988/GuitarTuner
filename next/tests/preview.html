@@ -21,7 +21,7 @@ p.onload = () => { const w = p.contentWindow; let mine = null, dings = 0;
 p.src = '../';
 /* ?pages=home,rhymes,chord:C&lang=en shows learning pages side by side, whole, at phone width. tuner, solo, solo:1 and info show the main screen and its settings; w and h take any size */
 if (q.get('pages')) { p.remove(); document.body.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px 0;align-items:start';
-  q.get('pages').split(',').forEach(name => { const f = document.createElement('iframe'), [k, arg] = name.split(':'); f.width = q.get('w') || 390; f.height = q.get('h') || 1240; f.style.margin = '0 4px';
+  q.get('pages').split(',').forEach(name => { const f = document.createElement('iframe'), [k, arg] = name.split(':'); f.width = q.get('w') || 390; f.height = q.get('h') || 1240; f.style.margin = '0 4px'; f.setAttribute('aria-hidden', 'true');
     f.onload = () => { const d = f.contentDocument, tap = s => d.querySelector(s).click(); if (k === 'info') tap('#info-btn'); else if (k === 'solo') { tap('#solo'); if (arg) tap(`.peg:nth-child(${arg})`); } else if (k !== 'tuner') { tap('#book'); if (k === 'chord') { tap('[data-go=chords]'); tap(`[data-arg=${arg}]`); } else if (k !== 'home') tap(`[data-go=${k}]`); }
       if (k === 'change' && arg) tap('[data-v=nylon]');
       ['l', 'r'].forEach(e => { if (q.get('side')) d.documentElement.style.setProperty('--' + e, q.get('side') + 'px'); });     // &side=59: a phone on its side
