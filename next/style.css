@@ -195,6 +195,7 @@ dialog[open]{animation:up .25s ease}
 @media (min-aspect-ratio:6/5) and (min-width:520px){
   body{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);background:radial-gradient(90% 90% at 40% 30%,var(--bg2),var(--bg) 76%)}
   header{grid-column:1/-1}
+  body .wn-bar{top:calc(var(--t) + 8px);bottom:auto;left:calc(var(--l) + 124px);right:calc(var(--r) + 124px)}     /* the update notice: not over the strings */
   main{margin-left:var(--l)} #neck{width:100%;max-width:640px;height:100%;justify-self:center;padding:4px calc(var(--r) + 14px) calc(var(--b) + 10px) 14px}
   #page,#learn[data-p=home] #page,#learn[data-p=chords] #page{width:min(100%,calc(1000px + var(--l) + var(--r)));padding-left:max(20px,calc(var(--l) + 10px));padding-right:max(20px,calc(var(--r) + 10px))}
   .cards{grid-template-columns:repeat(4,1fr)}
