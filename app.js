@@ -2,7 +2,7 @@
 'use strict';
 const APP_URL = 'https://bryanwoo988.github.io/GuitarTuner/';
 const RELEASES = [
-  { v: '1.3.0', date: '2026-12-27', at: '2026-12-27T11:29:00Z', notes: {
+  { v: '1.3.1', date: '2026-12-27', at: '2026-12-27T11:33:00Z', notes: {
     zh: ['刷弦节奏页可以换和弦，八个都能选', '播着的时候也能换，拍子不停'],
     en: ['The strumming page lets you change the chord, all eight of them', 'Change it while it plays and the beat goes on'],
     ms: ['Halaman rentak strum kini boleh tukar kord, kelapan-lapannya', 'Boleh ditukar semasa dimainkan, rentak tidak berhenti'] } },
