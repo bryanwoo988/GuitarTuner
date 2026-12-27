@@ -3,7 +3,7 @@
    Only caches that start with 'gtuner-' are ever cleaned: every app on this
    address shares one cache storage. */
 const CACHE = 'gtuner-v1', WAIT = 1500;
-const FILES = ['./', 'style.css', 'pitch.js', 'tones.js', 'whatsnew.js', 'app.js', 'manifest.webmanifest', 'qr.svg', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const FILES = ['./', 'style.css', 'pitch.js', 'tones.js', 'whatsnew.js', 'theory.js', 'app.js', 'learn.js', 'manifest.webmanifest', 'qr.svg', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });

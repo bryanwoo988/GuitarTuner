@@ -2,6 +2,10 @@
 'use strict';
 const APP_URL = 'https://bryanwoo988.github.io/GuitarTuner/';
 const RELEASES = [
+  { v: '1.2.0', date: '2026-12-27', at: '2026-12-27T10:42:00Z', notes: {
+    zh: ['新增：吉他知识，点右上角的小书本', '一共八页：吉他部位、口诀、和弦、刷弦节奏、六线谱、音名、变调夹、换弦'],
+    en: ['New: guitar basics, behind the small book at the top right', 'Eight pages: guitar parts, memory tricks, chords, strumming, tab, note names, capo, changing strings'],
+    ms: ['Baharu: asas gitar, di ikon buku kecil di atas kanan', 'Lapan halaman: bahagian gitar, cara ingat, kord, rentak strum, tab, nama not, kapo, tukar tali'] } },
   { v: '1.1.0', date: '2026-12-27', at: '2026-12-27T08:22:00Z', notes: {
     zh: ['新增：弦对准时「叮」一声，不用看着手机', '新增：长按一条弦，听它的标准音'],
     en: ['New: a ding when a string is in tune, so you need not watch the phone', 'New: press and hold a string to hear its right note'],
@@ -82,6 +86,7 @@ function speak() {
   document.querySelectorAll('#lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === lang));
   $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(t('msg') + ' ' + APP_URL);
   $('ver').textContent = WhatsNew.label(RELEASES);
+  if (window.LearnReady) Learn.label();
   $('hold').lastChild.textContent = t('hold');
   if (shown) paintWords(shown.state, shown.c, shown.i);
 }
@@ -124,21 +129,23 @@ function ding(now) {
   deaf = now + DEAF_MS;
   try { sound(mic.ctx, Tones.ding(mic.ctx.sampleRate)); } catch (e) {}
 }
-function sound(c, w) {
+function sound(c, w, at, vol, until) {
   const b = c.createBuffer(1, w.length, c.sampleRate), n = c.createBufferSource(), v = c.createGain();
-  b.getChannelData(0).set(w); n.buffer = b; n.connect(v); v.connect(c.destination); n.start();
-  return () => { v.gain.setTargetAtTime(0, c.currentTime, .015); n.stop(c.currentTime + .1); };     // faded out, so it does not click
+  b.getChannelData(0).set(w); n.buffer = b; n.connect(v); v.connect(c.destination); if (vol) v.gain.value = vol; n.start(at || 0);
+  if (until) { v.gain.setTargetAtTime(0, until, .012); n.stop(until + .1); }
+  return () => { v.gain.cancelScheduledValues(0); v.gain.setTargetAtTime(0, c.currentTime, .015); n.stop(c.currentTime + .1); };     // faded out, so it does not click
+}
+function audioCtx() {                              // the microphone's own sound engine when it is on, else one just for playing
+  if (mic.ctx) return mic.ctx;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}      // so the iPhone's silent switch does not mute it
+  try { return tone.out = tone.out || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
 }
 
 /* ---------- the right note ----------
    While the phone plays, the tuner does not listen at all, or it would tune the phone. */
 const tone = { i: null, due: null, long: false, down: false, wait: 0, quiet: null, end: 0, out: null, waves: {} };
 function playTone(i) {
-  let c = mic.ctx;
-  if (!c) {
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}      // so the iPhone's silent switch does not mute it
-    try { c = tone.out = tone.out || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
-  }
+  const c = audioCtx(); if (!c) return;
   const begin = () => {
     if (tone.due !== i) return;
     stopTone();
@@ -230,7 +237,7 @@ async function keepAwake() {                      // both hands are on the guita
 }
 // leaving the app lets go of the microphone; coming back picks it up again
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { stopTone(); if (mic.on) stopMic('start', true); }
+  if (document.hidden) { stopTone(); Learn.hush(); if (mic.on) stopMic('start', true); }
   else if (mic.want && !mic.on) startMic();
 });
 
@@ -282,6 +289,7 @@ requestAnimationFrame(frame);
 const firstEver = !store('gtuner.opened'); store('gtuner.opened', '1');
 WhatsNew.init({ version: RELEASES[0].v, releases: RELEASES, key: 'gtuner.seenVersion', lang: () => lang, isNewUser: () => firstEver });
 WhatsNew.watch();
+window.LearnReady = false;
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 // already allowed before: start listening straight away
 if (navigator.permissions && navigator.permissions.query)

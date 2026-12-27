@@ -31,12 +31,13 @@
 <link rel="apple-touch-startup-image" media="(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/1668x2388.png">
 <link rel="apple-touch-startup-image" media="(device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/1640x2360.png">
 <link rel="apple-touch-startup-image" media="(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/1536x2048.png">
-<link rel="stylesheet" href="style.css?v=1.1.0">
+<link rel="stylesheet" href="style.css?v=1.2.0">
 </head>
 <body data-state="off">
 
 <header>
   <button id="auto" class="pill" type="button" aria-pressed="true"></button>
+  <button id="book" class="round" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.8C10 5.2 7.2 4.6 3.5 4.8v13.4c3.7-.2 6.5.4 8.5 2 2-1.6 4.8-2.2 8.5-2V4.8c-3.7-.2-6.5.4-8.5 2ZM12 6.8v13.4"/></svg></button>
   <button id="info-btn" class="round" type="button">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg>
   </button>
@@ -67,6 +68,11 @@
 </section>
 <p id="live" class="sr" role="status" aria-live="polite"></p>
 
+<section id="learn" hidden>
+  <div class="bar"><button id="learn-back" class="round" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg></button><h1 id="learn-title"></h1></div>
+  <div id="page"></div>
+</section>
+
 <dialog id="info">
   <div class="sheet">
     <button id="info-x" class="round" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
@@ -82,9 +88,11 @@
   </div>
 </dialog>
 
-<script src="pitch.js?v=1.1.0"></script>
-<script src="tones.js?v=1.1.0"></script>
-<script src="whatsnew.js?v=1.1.0"></script>
-<script src="app.js?v=1.1.0"></script>
+<script src="pitch.js?v=1.2.0"></script>
+<script src="tones.js?v=1.2.0"></script>
+<script src="whatsnew.js?v=1.2.0"></script>
+<script src="theory.js?v=1.2.0"></script>
+<script src="app.js?v=1.2.0"></script>
+<script src="learn.js?v=1.2.0"></script>
 </body>
 </html>
