@@ -137,8 +137,8 @@ dialog[open]{animation:up .25s ease}
 .legend span{display:flex;align-items:center;gap:8px} .legend i{width:25px;height:25px;font-size:14px} .legend em{font-style:normal;font-size:21px;line-height:1;color:var(--ink)} .legend svg{width:16px;height:22px}
 .big{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;margin-top:16px;font-size:19px;border-radius:20px} .big svg{width:26px;height:26px;stroke-width:2.4}
 .big .b,.playing .a{display:none} .playing .b{display:inline}
-.pat{display:block;width:100%;text-align:left;border:2px solid transparent;padding:14px 12px 10px} .pat[aria-pressed=true]{border-color:var(--brass)}
-.pat h3{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 4px 6px;font-size:13.5px} .pat strong{font-size:17px;color:var(--ink)}
+.pat{display:block;width:100%;text-align:left;border:2px solid transparent;padding:9px 12px 5px;margin-bottom:9px} .pat[aria-pressed=true]{border-color:var(--brass)}
+.pat h3{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 4px 3px;font-size:13.5px} .pat strong{font-size:17px;color:var(--ink)}
 .slot .lit{transition:fill .08s} .pat .hot .lit{fill:rgba(248,236,219,.16)} #page .panel .slot.hot .lit{fill:rgba(230,172,78,.5)} .tap{cursor:pointer} .tap.hot .lit{fill:var(--ok)}
 #page .chips+.note{margin-top:12px}
 .row{display:flex;align-items:center;gap:14px} .row>svg{width:92px!important;flex:none} .row p{margin:0} .row p b{display:block;font-size:17px;line-height:1.35} .row p span,.warn span{display:block;margin-top:3px;font-size:14px;line-height:1.45;color:var(--dim)}
@@ -148,9 +148,9 @@ dialog[open]{animation:up .25s ease}
 .speed{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;margin-top:4px} .speed .legend{margin:0;gap:8px 16px;font-weight:600} #page .speed+.note{margin-top:14px}
 /* the strumming page's chords and play button: always in reach at the bottom, and after the last line once scrolled there */
 #dock{position:sticky;bottom:0;z-index:2;border-radius:28px 28px 0 0;background:#33211a;box-shadow:0 -1px 0 #5a4437,0 -14px 24px rgba(26,17,13,.55)} #dock:empty{display:none}
-#dock>div{width:min(100%,460px);margin:0 auto;padding:14px 20px calc(var(--b) + 14px)} #dock h3{margin:0 0 9px;font-size:14px;font-weight:600;color:var(--dim)}
-#dock .round-chips{margin:0 0 12px} #dock .eight button{width:40px;height:40px;font-size:16.5px;padding:0}
-.go{display:flex;gap:12px} .go>span{flex:none;width:104px;border-radius:20px;background:#2e1e16} .go>span svg{display:block;width:100%;height:auto;stroke-linecap:round} .go .big{flex:1;margin:0;font-size:21px}
+#dock>div{width:min(100%,460px);margin:0 auto;padding:11px 20px calc(var(--b) + 10px)} #dock h3{margin:0 0 7px;font-size:14px;font-weight:600;color:var(--dim)}
+#dock .round-chips{margin:0 0 10px} #dock .eight button{width:40px;height:40px;font-size:16.5px;padding:0}
+.go{display:flex;gap:12px} .go>span{flex:none;width:92px;border-radius:20px;background:#2e1e16} .go>span svg{display:block;width:100%;height:auto;stroke-linecap:round} .go .big{flex:1;margin:0;font-size:21px}
 .sq,#dock .playing svg:not(.sq){display:none} #dock .playing .sq{display:block}
 @media (max-height:740px){#dock h3{display:none}.go>span{width:80px}#dock>div{padding-top:12px}}
 @media (max-height:480px){#dock{position:static}}

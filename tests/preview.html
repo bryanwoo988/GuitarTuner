@@ -24,15 +24,16 @@ if (q.get('pages')) { p.remove(); document.body.style.display = 'flex';
   q.get('pages').split(',').forEach(name => { const f = document.createElement('iframe'), [k, arg] = name.split(':'); f.width = q.get('w') || 390; f.height = q.get('h') || 1240; f.style.margin = '0 4px';
     f.onload = () => { const d = f.contentDocument, tap = s => d.querySelector(s).click(); d.getElementById('book').click(); if (k === 'chord') { tap('[data-go=chords]'); tap(`[data-arg=${arg}]`); } else if (k !== 'home') tap(`[data-go=${k}]`);
       if (k === 'change' && arg) tap('[data-v=nylon]');
+      if (q.get('bot')) d.documentElement.style.setProperty('--b', q.get('bot') + 'px');
       if (q.get('top')) d.documentElement.style.setProperty('--t', q.get('top') + 'px');           // &top=59 is an iPhone with a Dynamic Island
       setTimeout(() => { d.getElementById('learn').scrollTop = +q.get('y') || 0; }, 300);         // &y=200 scrolls the pages
       if (q.get('probe')) probe(d); };
     f.src = '../'; document.body.append(f); }); }
 /* &probe=1: press play in a page and the corner tells how loud the real output is, how far the lights are from it, and the time from one sound to the next */
 function probe(d) { let c, a, b, lit = null, at = 0, top = 0, hit = 0, past = []; const said = [], gaps = [], n = document.getElementById('n'); n.style.cssText += ';background:#fff;right:4px;z-index:9';
-  ['out', 'out2'].forEach(id => { const el = d.getElementById(id); el.addEventListener('playing', () => { if (el.probed) return; el.probed = true;
+  ['out', 'out2'].forEach(id => { const el = d.getElementById(id); let was; el.addEventListener('playing', () => {
     if (!c) { c = new AudioContext(); a = c.createAnalyser(); b = new Float32Array(a.fftSize = 512); setInterval(look, 4); }
-    c.createMediaStreamSource(el.captureStream()).connect(a); }); });
+    if (was) was.disconnect(); was = c.createMediaStreamSource(new MediaStream(el.captureStream().getAudioTracks())); was.connect(a); }); });
   function look() { a.getFloatTimeDomainData(b); const now = performance.now(), v = Math.sqrt(b.reduce((s, x) => s + x * x, 0) / b.length), old = past.length > 8 ? Math.min(...past.slice(-8)) : 9; top = Math.max(top, v); past.push(v);
     if (v > .02 && v > old * 1.6 && now - hit > 200) { if (hit) gaps.push(Math.round(now - hit)); hit = now; if (at && Math.abs(hit - at) < 180) said.push(Math.round(at - hit)); }
     const h = d.querySelector('.slot.hot'); if (h !== lit) { lit = h; if (h) { at = now; if (Math.abs(hit - at) < 180) said.push(Math.round(at - hit)); } }
