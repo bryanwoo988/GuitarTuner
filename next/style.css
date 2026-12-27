@@ -65,9 +65,10 @@ body[data-state=ok] #solo{background:rgba(6,28,17,.45);color:var(--ink)}
 #hold{flex:none;margin:9px 0 6px;text-align:center;font-size:13.5px;font-weight:600;color:var(--dim)} body[data-state=ok] #hold{color:rgba(248,236,219,.8)}
 #go svg+svg,.solo #go svg{display:none} .solo #go svg+svg{display:block}
 .solo #go{pointer-events:none;background:rgba(230,172,78,.14);color:var(--brass);box-shadow:0 0 0 12px rgba(230,172,78,.05)}
-.solo #auto{opacity:.45;cursor:default} .solo #auto::before{background:none!important;box-shadow:inset 0 0 0 2px var(--dim)}
-.solo #gauge{display:none} .solo #letter{color:var(--brass)} .solo #advice{margin-top:60px}
-.solo #note::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:1.5em;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:rgba(230,172,78,.1);box-shadow:0 0 0 .13em rgba(230,172,78,.05)}
+.solo #auto{opacity:.45;cursor:default} .solo #auto::before{display:none}
+.solo #gauge{display:none} .solo #letter{color:var(--brass)} .solo #advice{margin-top:calc(clamp(76px,17vh,190px)*.5 + 10px)}
+.solo #note{margin-top:-.2em;font-size:clamp(76px,17vh,190px)} .solo #num{left:0;right:0;bottom:-1.35em;text-align:center;color:var(--ink)}
+.solo #note::before{content:"";position:absolute;z-index:-1;left:50%;top:58%;width:1.62em;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:rgba(230,172,78,.1);box-shadow:0 0 0 .19em rgba(230,172,78,.05)}
 body[data-state=off] #read,body[data-state=wait] #read{opacity:0;visibility:hidden}
 body:not([data-state=off]):not([data-state=wait]) #start{opacity:0;visibility:hidden}
 /* listening, nothing heard yet: the button becomes a quiet, breathing mark */
@@ -215,7 +216,7 @@ dialog[open]{animation:up .25s ease}
 /* the same, but low: a phone on its side */
 @media (min-aspect-ratio:6/5) and (max-height:520px){
   #note{font-size:clamp(70px,25vh,120px)} #gauge{width:min(94%,400px);padding-top:36px;margin-top:8px} #pick{width:40px}
-  #advice{height:38px;margin-top:2px} .solo #advice{margin-top:34px} #hint{margin-top:38px} #go{width:clamp(96px,30vh,118px)}
+  #advice{height:38px;margin-top:2px} .solo #note{font-size:clamp(70px,25vh,110px)} #hint{margin-top:38px} #go{width:clamp(96px,30vh,118px)}
   #hold{display:none} #solo{height:42px;font-size:15.5px;margin-bottom:6px} #solo i{transform:scale(.88)} .peg{height:58px}
   .card:not(.c)>svg{height:100px} .pat>svg{max-height:74px} [data-p=strum] #dock{top:12px}
 }
