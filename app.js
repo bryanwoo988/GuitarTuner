@@ -2,7 +2,7 @@
 'use strict';
 const APP_URL = 'https://bryanwoo988.github.io/GuitarTuner/';
 const RELEASES = [
-  { v: '1.3.1', date: '2026-12-27', at: '2026-12-27T11:33:00Z', notes: {
+  { v: '1.3.2', date: '2026-12-27', at: '2026-12-27T11:40:00Z', notes: {
     zh: ['刷弦节奏页可以换和弦，八个都能选', '播着的时候也能换，拍子不停'],
     en: ['The strumming page lets you change the chord, all eight of them', 'Change it while it plays and the beat goes on'],
     ms: ['Halaman rentak strum kini boleh tukar kord, kelapan-lapannya', 'Boleh ditukar semasa dimainkan, rentak tidak berhenti'] } },
@@ -154,10 +154,12 @@ function playOut(wave, over, join) {
   out.over = null; if (join !== undefined) el.pause();
   el.src = out.urls[k] = URL.createObjectURL(new Blob([Tones.wav(wave, RATE)], { type: 'audio/wav' }));
   if (old) URL.revokeObjectURL(old);
-  const start = () => { const t0 = performance.now(); return el.play().then(() => {
+  const start = () => { let t0 = performance.now(); const from = el.currentTime; el.oncanplay = () => { t0 = performance.now(); }; return el.play().then(() => {
     if (!mine()) return;
-    if (k !== out.now) { out.now = k; was.pause(); out.lag = Math.max(0, Math.min(.15, (performance.now() - t0) / 1000 - el.currentTime)); }
-    out.over = over; }); };
+    el.oncanplay = null; out.now = k; out.over = over;
+    // the old sound goes on until the new one really moves; how long that took is remembered, so the next change can start that much earlier
+    const settle = () => { if (!mine()) return; const at = el.currentTime - from; if (at > 0 && el !== was) was.pause();
+      if (at > .15) out.lag = Math.max(0, Math.min(.25, (performance.now() - t0) / 1000 - at)); else requestAnimationFrame(settle); }; settle(); }); };
   let ready;
   if (join === undefined) ready = start();
   else { el.load(); ready = new Promise((yes, no) => { const wait = () => {
