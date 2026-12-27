@@ -19,4 +19,10 @@ p.onload = () => { const w = p.contentWindow; let mine = null, dings = 0;
     const pluck = () => { const n = c.createBufferSource(); n.buffer = b; n.connect(out); n.start(); }; pluck(); setInterval(pluck, 2000); }
   return out.stream; }; };
 p.src = '../';
+/* ?pages=home,rhymes,chord:C&lang=en shows learning pages side by side, whole, at phone width */
+if (q.get('pages')) { p.remove(); document.body.style.display = 'flex';
+  q.get('pages').split(',').forEach(name => { const f = document.createElement('iframe'), [k, arg] = name.split(':'); f.width = q.get('w') || 390; f.height = q.get('h') || 1240; f.style.margin = '0 4px';
+    f.onload = () => { const d = f.contentDocument, tap = s => d.querySelector(s).click(); d.getElementById('book').click(); if (k === 'chord') { tap('[data-go=chords]'); tap(`[data-arg=${arg}]`); } else if (k !== 'home') tap(`[data-go=${k}]`);
+      if (k === 'change' && arg) tap('[data-v=nylon]'); };
+    f.src = '../'; document.body.append(f); }); }
 </script>

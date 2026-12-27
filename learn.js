@@ -83,12 +83,12 @@ const Learn = (() => {
   }
   const art = {
     parts: () => `<g transform="translate(62 14) scale(.22)">${guitar()}</g>`,
-    rhymes: () => t('phrase').map((p, i) => { const x = 30 + (i % 3) * 51, y = 46 + (i / 3 | 0) * 50; return dot(x, y, 20, WOOD) + word(x, y, lang === 'zh' ? p[0] : 'EADGBE'[i], 19) + (lang === 'zh' ? dot(x + 16, y + 15, 9.5, BR) + word(x + 16, y + 15, 'EADGBE'[i], 12, DK, 800) : ''); }).join(''),
+    rhymes: () => t('phrase').map((p, i) => { const x = 30 + (i % 3) * 51, y = 58 + (i / 3 | 0) * 50; return dot(x, y, 20, WOOD) + word(x, y, lang === 'zh' ? p[0] : 'EADGBE'[i], 19) + (lang === 'zh' ? dot(x + 16, y + 15, 9.5, BR) + word(x + 16, y + 15, 'EADGBE'[i], 12, DK, 800) : ''); }).join(''),
     chords: () => chordArt('C', 54, 40, 66, 84),
     strum: () => [0, 1, 2, 3, 4].map(i => arrow(32 + i * 26, 48, 50, i % 2, i % 2 ? DIM : BR, 5)).join(''),
-    tab: () => [0, 1, 2, 3, 4, 5].map(i => line(22, 34 + i * 17, 146, 34 + i * 17, DIM, 1.6)).join('') + Y.TAB.map(([s, f], k) => dot(38 + k * 28, 34 + (s - 1) * 17, 10, '#2e1e16') + word(38 + k * 28, 34 + (s - 1) * 17, f, 17, BR, 800)).join(''),
-    notes: () => { let o = ''; for (let i = 1; i < 4; i++) o += line(24 + i * 32, 34, 24 + i * 32, 124, EDGE, 2); for (let i = 0; i < 6; i++) o += line(24, 34 + i * 18, 146, 34 + i * 18, hue(5 - i), TH[5 - i] * .55, 'opacity=".8"'); o += box(20, 31, 5, 96, 2, INK);
-      [[1, 1], [1, 3], [3, 2], [3, 3], [5, 1], [5, 3]].forEach(([s, f]) => { const n = Y.name(Y.OPEN[5 - s] + f), x = 8 + f * 32, y = 34 + s * 18, c = n === 'C'; o += dot(x, y, 12, c ? BR : WOOD, '') + `<circle cx="${x}" cy="${y}" r="12" stroke="${c ? BR : '#8d7462'}" stroke-width="1.5"/>` + word(x, y, n, 14, c ? DK : INK); }); return o; },
+    tab: () => [0, 1, 2, 3, 4, 5].map(i => line(22, 40 + i * 17, 146, 40 + i * 17, DIM, 1.6)).join('') + Y.TAB.map(([s, f], k) => dot(38 + k * 28, 40 + (s - 1) * 17, 10, '#2e1e16') + word(38 + k * 28, 40 + (s - 1) * 17, f, 17, BR, 800)).join(''),
+    notes: () => { let o = '<g transform="translate(14 14) scale(.92)">'; for (let i = 1; i < 4; i++) o += line(24 + i * 32, 34, 24 + i * 32, 124, EDGE, 2); for (let i = 0; i < 6; i++) o += line(24, 34 + i * 18, 146, 34 + i * 18, hue(5 - i), TH[5 - i] * .55, 'opacity=".8"'); o += box(20, 31, 5, 96, 2, INK);
+      [[1, 1], [1, 3], [3, 2], [3, 3], [5, 1], [5, 3]].forEach(([s, f]) => { const n = Y.name(Y.OPEN[5 - s] + f), x = 8 + f * 32, y = 34 + s * 18, c = n === 'C'; o += dot(x, y, 12, c ? BR : WOOD, '') + `<circle cx="${x}" cy="${y}" r="12" stroke="${c ? BR : '#8d7462'}" stroke-width="1.5"/>` + word(x, y, n, 14, c ? DK : INK); }); return o + '</g>'; },
     capo: () => { let o = box(22, 42, 124, 74, 4, '#2f1f16'); for (let i = 1; i < 5; i++) o += line(22 + i * 27, 42, 22 + i * 27, 116, EDGE, 2.4); for (let i = 0; i < 6; i++) o += line(22, 49 + i * 12, 146, 49 + i * 12, hue(5 - i), TH[5 - i] * .5); return o + box(18, 39, 6, 80, 2, INK) + box(60, 30, 13, 98, 6.5, BR) + box(60, 30, 13, 14, 6.5, '#a8701f'); },
     change: () => `<circle cx="106" cy="92" r="26" stroke="${BRONZE}" stroke-width="3"/><circle cx="106" cy="92" r="18" stroke="${BRONZE}" stroke-width="3"/><circle cx="106" cy="92" r="9" fill="#d9cdbd"/><path d="M106 66V44M92 40h28" stroke="${DIM}" stroke-width="5"/><path d="M22 118h84" stroke="${BRONZE}" stroke-width="3"/>`
   };
