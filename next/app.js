@@ -2,7 +2,7 @@
 'use strict';
 const APP_URL = 'https://bryanwoo988.github.io/GuitarTuner/';
 const RELEASES = [
-  { v: '1.5.0', date: '2026-12-28', at: '2026-12-28T02:30:00Z', notes: {
+  { v: '1.5.1', date: '2026-12-28', at: '2026-12-28T02:30:00Z', notes: {
     zh: ['更快：打开、认弦、指针和声音都少等', '来电话或麦克风断了，会请你再点一下，不会没有反应'],
     en: ['Faster: less waiting to open, name a string, move the needle and play a sound', 'If a call cuts the microphone off, it asks for a tap instead of going deaf'],
     ms: ['Lebih pantas: kurang menunggu untuk buka, kenal tali, jarum dan bunyi', 'Jika panggilan memutuskan mikrofon, ia minta satu tekanan dan tidak terus diam'] } },

@@ -4,7 +4,7 @@
    one, and only when that is complete does it take over. The page then offers "Update now", and the
    next opening is the new version either way.
    Only caches that start with 'gtnext-' are ever cleaned: every app on this address shares one cache storage. */
-const VERSION = '1.5.0', CACHE = 'gtnext-' + VERSION;
+const VERSION = '1.5.1', CACHE = 'gtnext-' + VERSION;
 const FILES = ['./', 'style.css', 'pitch.js', 'tones.js', 'whatsnew.js', 'theory.js', 'app.js', 'learn.js', 'manifest.webmanifest', 'qr.svg', 'icon.svg', 'icon-180.png', 'icon-192.png'];
 const home = new URL('./', self.location).href, saved = new Set(FILES.map(f => new URL(f, home).href));
 self.addEventListener('install', e => {
