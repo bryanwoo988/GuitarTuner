@@ -9,8 +9,8 @@
 - `theory.js`：和弦、音名、六线谱、刷弦、变调夹的资料，可以单独测试
 - `learn.js`：小书本里的八页吉他知识
 - `whatsnew.js`：更新后弹出的「更新了什么」
-- `sw.js`：离线缓存，名字以 `gtuner-` 开头
+- `sw.js`：离线缓存，打开时直接用手机里存好的一份，新版在后台下载；名字以 `gtuner-` 开头
 
-发新版：在 `app.js` 的 `RELEASES` 最前面加一条，把 `index.html` 里的 `?v=` 改成同一个版本号，推到 `main`。
+发新版：在 `app.js` 的 `RELEASES` 最前面加一条，把 `index.html` 里的 `?v=` 和 `sw.js` 里的 `VERSION` 改成同一个版本号，推到 `main`。`sw.js` 的版本号没改，手机就不会更新。
 
 测试：`node --test tests/*.test.js`
