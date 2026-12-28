@@ -21,7 +21,8 @@
    WhatsNew.offerUpdate(apply)  bar: "A new version is available [Update now] [Later]"
    WhatsNew.watch({ apply })  for apps without their own update check: looks
      for a newer index.html on open, on return to the screen and every 15
-     minutes, and offers it with offerUpdate. */
+     minutes, and offers it with offerUpdate. newer: () => a promise of true or
+     false, for an app that knows a better way to tell. */
 (function () {
   'use strict';
 
@@ -170,10 +171,10 @@
     function check() {
       if (busy || offered || document.hidden || !isFinite(running)) return;
       busy = true;
-      fetch(opts.url || './', { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+      (opts.newer ? opts.newer() : fetch(opts.url || './', { method: 'HEAD', cache: 'no-store' }).then(function (r) {
         var live = Date.parse(r.ok ? r.headers.get('Last-Modified') : '');
-        if (isFinite(live) && live - running >= 1000) { offered = true; offerUpdate(opts.apply); }
-      }).catch(function () { /* offline: try again later */ }).then(function () { busy = false; });
+        return isFinite(live) && live - running >= 1000;
+      })).then(function (yes) { if (yes) { offered = true; offerUpdate(opts.apply); } }).catch(function () { /* offline: try again later */ }).then(function () { busy = false; });
     }
     setTimeout(check, 3000);
     document.addEventListener('visibilitychange', check);

@@ -2,7 +2,7 @@
 'use strict';
 const APP_URL = 'https://bryanwoo988.github.io/GuitarTuner/';
 const RELEASES = [
-  { v: '1.5.1', date: '2026-12-28', at: '2026-12-28T02:30:00Z', notes: {
+  { v: '1.5.0', date: '2026-12-28', at: '2026-12-28T02:30:00Z', notes: {
     zh: ['更快：打开、认弦、指针和声音都少等', '来电话或麦克风断了，会请你再点一下，不会没有反应'],
     en: ['Faster: less waiting to open, name a string, move the needle and play a sound', 'If a call cuts the microphone off, it asks for a tap instead of going deaf'],
     ms: ['Lebih pantas: kurang menunggu untuk buka, kenal tali, jarum dan bunyi', 'Jika panggilan memutuskan mikrofon, ia minta satu tekanan dan tidak terus diam'] } },
@@ -186,7 +186,7 @@ function playOut(wave, over, join) {
 
 /* ---------- the right note ----------
    While the phone plays, the tuner does not listen at all, or it would tune the phone. */
-const tone = { i: null, due: null, refused: false, long: false, down: false, wait: 0, quiet: null, end: 0, waves: {} };
+const tone = { i: null, due: null, refused: false, coming: false, long: false, down: false, wait: 0, quiet: null, end: 0, waves: {} };
 function wave(i) {
   const rate = mic.ctx ? mic.ctx.sampleRate : RATE, key = i + ':' + rate;
   let w = tone.waves[key]; if (!w) { w = tone.waves[key] = Tones.note(S[i].freq, rate); if (!mic.ctx) w.url = fileOf(w); }
@@ -201,15 +201,15 @@ function playTone(i) {
   const begin = quiet => {
     if (tone.due !== i) return quiet();
     stopTone();
-    Object.assign(tone, { i, quiet, end: performance.now() + 4000 }); deaf = Infinity; shown = null; rung = false; target = 0; tracker.reset();
+    Object.assign(tone, { i, quiet, coming: false, end: performance.now() + 4000 }); deaf = Infinity; shown = null; rung = false; target = 0; tracker.reset();
     state('play'); mark(i); put('letter', S[i].name); put('num', t('str')(S[i].n)); put('word', t('play')); put('cents', '');
   };
-  tone.due = i; tone.refused = false;
-  if (!c) { const p = playOut(w, stopTone); p.ready.then(() => begin(p.stop), () => { if (me === asked) tone.refused = true; }); }      // refused: still due, so lifting the finger tries again
+  tone.due = i; tone.refused = false; tone.coming = true;
+  if (!c) { const p = playOut(w, stopTone); p.ready.then(() => begin(p.stop), () => { if (me === asked) { tone.refused = true; tone.coming = false; } }); }      // refused: still due, so lifting the finger tries again
   else if (c.state === 'running') begin(sound(c, w)); else { tone.refused = true; c.resume().then(() => { if (tone.due === i) begin(sound(c, w)); }, () => {}); }
 }
 function stopTone() {
-  tone.due = null;
+  tone.due = null; tone.coming = false;
   if (tone.i === null) return;
   try { tone.quiet(); } catch (e) {}
   tone.i = null; deaf = performance.now() + 500; energy = 0; wake();
@@ -282,7 +282,7 @@ async function startMic() {
     const an = ctx.createAnalyser(), mute = ctx.createGain();
     an.fftSize = ctx.sampleRate > 64000 ? 16384 : ctx.sampleRate < 32000 ? 4096 : 8192; mute.gain.value = 0;
     ctx.createMediaStreamSource(stream).connect(an); an.connect(mute); mute.connect(ctx.destination);
-    Object.assign(mic, { on: true, ctx, stream, an, buf: new Float32Array(an.fftSize) });
+    Object.assign(mic, { on: true, heard: false, ctx, stream, an, buf: new Float32Array(an.fftSize) });
     stream.getAudioTracks()[0].addEventListener('ended', () => { if (mic.stream === stream) stopMic('start'); });
     tracker.reset(); shown = null; deaf = stuck = blank = 0; state('wait'); keepAwake();
     if (document.hidden) stopMic('start', true); else if (!mic.want) stopMic('start');       // the book was opened meanwhile
@@ -321,7 +321,7 @@ function frame(now) {
   const dt = now - lastFrame < 200 ? now - lastFrame : 16; lastFrame = now;
   if (tone.i !== null) {
     energy = .1 * Math.exp((now - tone.end) / 2500 + .4);
-    if (tone.down && tone.end - now < 700) { tone.due = tone.i; playTone(tone.i); }       // still held: play it again
+    if (tone.down && !tone.coming && tone.end - now < 700) { tone.due = tone.i; playTone(tone.i); }       // still held: play it again
     else if (now > tone.end) stopTone();
   } else if (mic.on && now < deaf) { if (shown) shown.at = now; energy *= Math.exp(-dt / 550); }
   else if (mic.on && now - lastHear >= 15) {
@@ -349,7 +349,8 @@ function alive(now) {
     if (now - stuck > 1500) { stopMic('start'); return false; }
   } else stuck = 0;
   mic.an.getFloatTimeDomainData(mic.buf);
-  if (stuck || mic.buf.some(v => v !== 0)) blank = 0; else { blank = blank || now; if (now - blank > 3000) { stopMic('busy'); return false; } }
+  const track = mic.stream.getAudioTracks()[0], some = mic.buf.some(v => v !== 0); mic.heard = mic.heard || some;       // some microphones do hand over pure silence between sounds, so that alone means nothing once they have worked
+  if (stuck || some || mic.heard && !track.muted) blank = 0; else { blank = blank || now; if (now - blank > 3000) { stopMic('busy'); return false; } }
   return true;
 }
 
@@ -375,7 +376,8 @@ addEventListener('resize', size); if (window.ResizeObserver) { const ro = new Re
 wake();
 const firstEver = !store('gtnext.opened'); store('gtnext.opened', '1');
 WhatsNew.init({ version: RELEASES[0].v, releases: RELEASES, key: 'gtnext.seenVersion', lang: () => lang, isNewUser: () => firstEver });
-WhatsNew.watch();
+// the saved copy only changes with the version number, so that is what tells whether there is something new
+WhatsNew.watch({ newer: () => fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(s => WhatsNew.cmp((s.match(/VERSION = '([\d.]+)'/) || [])[1], RELEASES[0].v) > 0) });
 window.LearnReady = false;
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 // already allowed before: start listening straight away

@@ -190,7 +190,8 @@
     var h = this.hist.map(function (x) { return x.f; }).sort(function (a, b) { return a - b; }), mid = h[h.length >> 1];
     if (this.value == null && Math.abs(cents(this.hist[0].f, mid)) > 60) return null;       // still settling
     var dt = this.was ? Math.min(100, now - this.was) : 33; this.was = now;
-    this.value = this.value == null ? mid : this.value * Math.pow(mid / this.value, 1 - Math.exp(-dt / EASE));
+    this.value = this.value == null || Math.abs(cents(mid, this.value)) > 10 ? mid :       // plucked again after a turn of the peg: go straight there, not through every pitch between
+      this.value * Math.pow(mid / this.value, 1 - Math.exp(-dt / EASE));
     return this.value;
   };
   var OWN = 300, AGAIN = 30, SPAN = 100, EASE = 40;
