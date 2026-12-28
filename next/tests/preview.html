@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><title>Preview: phone sizes, made-up strings</title>
+<!-- Not part of the app. Shows it at iPhone sizes and feeds it computed string sounds instead of a microphone.
+     ?w=390&h=844&f=80.9&lang=zh  then press the start button in the frame. f=0 is silence. -->
+<style>body{margin:0;background:#888}iframe{border:0;display:block;margin:0 auto}</style>
+<iframe id="p" allow="microphone"></iframe>
+<b id="n" style="position:fixed;left:4px;top:4px;font:16px sans-serif">0</b>
+<script>
+const q = new URLSearchParams(location.search), p = document.getElementById('p');
+p.width = q.get('w') || 390; p.height = q.get('h') || 844;
+if (q.get('lang')) localStorage.setItem('gtnext.lang', q.get('lang'));
+p.onload = () => { const w = p.contentWindow; let mine = null, dings = 0;
+  const go = w.AudioBufferSourceNode.prototype.start;               // the number in the corner counts the app's dings
+  w.AudioBufferSourceNode.prototype.start = function () { if (this.context !== mine) document.getElementById('n').textContent = ++dings; return go.apply(this, arguments); };
+  w.navigator.mediaDevices.getUserMedia = async () => {
+  const c = mine = new w.AudioContext(), f = +q.get('f'), out = c.createMediaStreamDestination(); await c.resume();
+  if (f) { const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) { const t = i / c.sampleRate; let s = 0;
+      [.3, .9, 1, .6, .4, .2].forEach((a, k) => { s += a * Math.sin(2 * Math.PI * f * (k + 1) * t + k) * Math.exp(-t * (1 + k * .3)); }); d[i] = s * .06; }
+    const pluck = () => { const n = c.createBufferSource(); n.buffer = b; n.connect(out); n.start(); }; pluck(); setInterval(pluck, 2000); }
+  return out.stream; }; };
+p.src = '../';
+/* ?pages=home,rhymes,chord:C&lang=en shows learning pages side by side, whole, at phone width. tuner, read:low, read:ok, read:play, solo and info show the main screen and its settings; w and h take any size, z=.5 shrinks the picture */
+if (q.get('pages')) { p.remove(); document.body.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px 0;align-items:start';
+  q.get('pages').split(',').forEach(name => { const f = document.createElement('iframe'), [k, arg] = name.split(':'); f.width = q.get('w') || 390; f.height = q.get('h') || 1240; const z = +q.get('z') || 1; f.style.cssText = `margin:0 ${4 - f.width * (1 - z)}px ${-f.height * (1 - z)}px 4px;transform-origin:0 0;transform:scale(${z})`; f.inert = !q.get('use');
+    f.onload = () => { const d = f.contentDocument, tap = s => d.querySelector(s).click(); if (k === 'info') tap('#info-btn'); else if (k === 'read') { d.body.dataset.state = arg; d.getElementById('letter').textContent = 'A'; d.getElementById('num').textContent = '5 弦'; d.getElementById('word').textContent = arg === 'ok' ? '准了' : arg === 'play' ? '标准音' : '拧紧'; if (arg === 'play') tap('#solo'), d.body.dataset.state = 'play'; } else if (k === 'solo') { tap('#solo'); if (arg) tap(`.peg:nth-child(${arg})`); } else if (k !== 'tuner') { tap('#book'); if (k === 'chord') { tap('[data-go=chords]'); tap(`[data-arg=${arg}]`); } else if (k !== 'home') tap(`[data-go=${k}]`); }
+      if (k === 'change' && arg) tap('[data-v=nylon]');
+      ['l', 'r'].forEach(e => { if (q.get('side')) d.documentElement.style.setProperty('--' + e, q.get('side') + 'px'); });     // &side=59: a phone on its side
+      if (q.get('bot')) d.documentElement.style.setProperty('--b', q.get('bot') + 'px');
+      if (q.get('top')) d.documentElement.style.setProperty('--t', q.get('top') + 'px');           // &top=59 is an iPhone with a Dynamic Island
+      setTimeout(() => { d.getElementById('learn').scrollTop = +q.get('y') || 0; }, 300);         // &y=200 scrolls the pages
+      if (q.get('probe')) probe(d); };
+    f.src = '../?' + Date.now(); document.body.append(f); }); }
+/* &probe=1: press play in a page and the corner tells how loud the real output is, how far the lights are from it, and the time from one sound to the next */
+function probe(d) { let c, a, b, lit = null, at = 0, top = 0, hit = 0, past = []; const said = [], gaps = [], n = document.getElementById('n'); n.style.cssText += ';background:#fff;right:4px;z-index:9';
+  ['out', 'out2'].forEach(id => { const el = d.getElementById(id); let was; el.addEventListener('playing', () => {
+    if (!c) { c = new AudioContext(); a = c.createAnalyser(); b = new Float32Array(a.fftSize = 512); setInterval(look, 4); }
+    if (was) was.disconnect(); was = c.createMediaStreamSource(new MediaStream(el.captureStream().getAudioTracks())); was.connect(a); }); });
+  function look() { a.getFloatTimeDomainData(b); const now = performance.now(), v = Math.sqrt(b.reduce((s, x) => s + x * x, 0) / b.length), old = past.length > 8 ? Math.min(...past.slice(-8)) : 9; top = Math.max(top, v); past.push(v);
+    if (v > .02 && v > old * 1.6 && now - hit > 200) { if (hit) gaps.push(Math.round(now - hit)); hit = now; if (at && Math.abs(hit - at) < 180) said.push(Math.round(at - hit)); }
+    const h = d.querySelector('.slot.hot'); if (h !== lit) { lit = h; if (h) { at = now; if (Math.abs(hit - at) < 180) said.push(Math.round(at - hit)); } }
+    n.textContent = `loudest ${top.toFixed(2)} | light minus sound (ms): ${said.join(' ')} | sound to sound (ms): ${gaps.join(' ')}`; } }
+</script>

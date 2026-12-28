@@ -1,0 +1,20 @@
+{
+  "name": "Guitar Tuner 吉他调音器",
+  "short_name": "调音器",
+  "description": "Pluck a string and see at once if it is flat or sharp.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1a110d",
+  "theme_color": "#1a110d",
+  "lang": "zh",
+  "categories": ["music", "utilities"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
