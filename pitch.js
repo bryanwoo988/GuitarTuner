@@ -123,42 +123,78 @@
     return { freq: rate / T, clarity: pick.v, rms: rms };
   }
 
+  /* The moment of the last pluck inside the recording, as a place in buf, or -1. The sound before it is
+     another string or an empty room, and the first few ms are the knock of the finger on the wood: neither
+     says anything about the new note, so the reading starts after both. */
+  function onset(buf, rate) {
+    var BLOCK = Math.round(rate / 187.5), k = Math.floor(buf.length / BLOCK), off = buf.length - k * BLOCK, env = new Float32Array(k), at = -1;
+    for (var b = 0; b < k; b++) { var e = 0; for (var i = off + b * BLOCK, to = i + BLOCK; i < to; i++) e += buf[i] * buf[i]; env[b] = Math.sqrt(e / BLOCK); }
+    for (b = 3; b < k; b++) {
+      var was = Math.max(env[b - 1], env[b - 2], env[b - 3]);
+      if (env[b] > MIN_RMS && env[b] > JUMP * was) at = off + b * BLOCK;
+    }
+    return at;
+  }
+  var JUMP = 1.7, SKIP = 0.016, LEAST = 0.042;
+
   /* Tracker: turns a stream of readings into one steady reading for the screen.
+     hear(buf, rate, now) listens to the newest recording; push(reading, now, plucked) takes a reading.
      A new string has to be heard three times running, and normally after a fresh pluck
      (the sound got louder), before the screen changes. Without that rule a dying low E
-     turns into its own octave, because the 82 Hz fades before the tones above it do. */
+     turns into its own octave, because the 82 Hz fades before the tones above it do.
+     That overtone rule only counts for a note that has been heard as itself for a while: the
+     knock of a pluck can pass for a low note for a moment, and must not swallow the real one. */
   function Tracker() { this.reset(); }
   Tracker.prototype.reset = function () {
-    this.hist = []; this.value = null; this.stray = []; this.last = -1e9; this.loud = []; this.pluck = -1e9;
+    this.hist = []; this.value = null; this.stray = []; this.last = -1e9; this.loud = []; this.pluck = -1e9; this.own = 0; this.rms = 0;
   };
-  Tracker.prototype.push = function (res, now) {
+  Tracker.prototype.hear = function (buf, rate, now) {
+    var at = onset(buf, rate), x = buf;
+    if (at >= 0) {
+      at += Math.round(SKIP * rate);
+      if (buf.length - at < LEAST * rate) return this.push(null, now);              // too little of the new note yet
+      x = buf.subarray(at);
+    }
+    var res = detect(x, rate);
+    if (res && x !== buf && (x.length * res.freq < 3.2 * rate ||                    // fewer than three repeats, or
+      res.clarity < 0.95 && Math.abs(cents(res.freq, STRINGS[nearest(res.freq)].freq)) > 150)) res = null;      // still rough and near no string: high E starts out like this, an octave low
+    this.rms = res ? res.rms : 0;
+    return this.push(res, now, at >= 0);
+  };
+  Tracker.prototype.push = function (res, now, plucked) {
     if (!res) return this.value != null && now - this.last < 250 ? this.value : null;
     if (now - this.last > 600) this.reset();
-    if (this.loud.length && res.rms > 1.4 * Math.min.apply(null, this.loud)) this.pluck = now;
-    this.loud.push(res.rms); if (this.loud.length > 12) this.loud.shift();
+    var loud = this.loud.filter(function (l) { return now - l.at < 400; });
+    if (plucked || loud.length && res.rms > 1.4 * Math.min.apply(null, loud.map(function (l) { return l.rms; }))) this.pluck = now;
+    loud.push({ at: now, rms: res.rms }); this.loud = loud;
 
-    var f = res.freq, fresh = now - this.pluck < 500;
+    var f = res.freq, fresh = now - this.pluck < 500, folded = false;
     if (this.value != null && Math.abs(cents(f, this.value)) > 60) {
-      if (!fresh) {
+      if (!fresh && this.own >= OWN) {
         var up = Math.round(f / this.value);
-        if (up >= 2 && up <= 4 && Math.abs(cents(f / up, this.value)) < 25) f = f / up;   // its own overtone
+        if (up >= 2 && up <= 4 && Math.abs(cents(f / up, this.value)) < 25) { f = f / up; folded = true; }   // its own overtone
       }
       if (Math.abs(cents(f, this.value)) > 60) {
-        this.stray.push(f);
-        var s = this.stray.slice(-3), need = fresh ? 3 : 15;
-        if (this.stray.length < need || Math.abs(cents(s[0], s[2])) > 60 || Math.abs(cents(s[1], s[2])) > 60)
+        this.stray.push({ at: now, f: f });
+        var s = this.stray.slice(-3), n = this.stray.length, long = now - this.stray[0].at;
+        if (n < 3 || long < (fresh ? AGAIN : this.own < OWN ? 100 : 450) || Math.abs(cents(s[0].f, s[2].f)) > 60 || Math.abs(cents(s[1].f, s[2].f)) > 60)
           return now - this.last < 250 ? this.value : null;
-        this.hist = s.slice(0, 2); f = s[2]; this.value = null;
+        this.hist = s.slice(0, 2); f = s[2].f; this.value = null; this.own = 0;
       }
     }
+    if (!folded) this.own += Math.min(50, Math.max(0, now - this.last));
     this.last = now; this.stray = [];
-    this.hist.push(f); if (this.hist.length > 5) this.hist.shift();
+    this.hist.push({ at: now, f: f });
+    this.hist = this.hist.filter(function (h, i, all) { return now - h.at < SPAN || i >= all.length - 3; });
     if (this.hist.length < 3) return null;
-    var mid = this.hist.slice().sort(function (a, b) { return a - b; })[this.hist.length >> 1];
-    if (this.value == null && Math.abs(cents(this.hist[0], mid)) > 60) return null;       // still settling
-    this.value = this.value == null ? mid : this.value * Math.pow(mid / this.value, 0.45);
+    var h = this.hist.map(function (x) { return x.f; }).sort(function (a, b) { return a - b; }), mid = h[h.length >> 1];
+    if (this.value == null && Math.abs(cents(this.hist[0].f, mid)) > 60) return null;       // still settling
+    var dt = this.was ? Math.min(100, now - this.was) : 33; this.was = now;
+    this.value = this.value == null || Math.abs(cents(mid, this.value)) > 10 ? mid :       // plucked again after a turn of the peg: go straight there, not through every pitch between
+      this.value * Math.pow(mid / this.value, 1 - Math.exp(-dt / EASE));
     return this.value;
   };
+  var OWN = 300, AGAIN = 30, SPAN = 100, EASE = 40;
 
   var api = { STRINGS: STRINGS, detect: detect, cents: cents, noteOf: noteOf, nearest: nearest, hz: hz, Tracker: Tracker };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Pitch = api;

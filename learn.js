@@ -97,12 +97,15 @@ const Learn = (() => {
   /* ---------- sound ---------- */
   let quiet = null, live = null, turn = 0, loop = 0;
   const cache = {};
-  const kept = (key, make) => cache[key] || (cache[key] = make());
+  const kept = (key, make) => { if (!cache[key]) { const all = Object.keys(cache); if (all.length > 60) delete cache[all[0]]; cache[key] = make(); } return cache[key]; };
   const strumWave = (chord, capo, up) => kept([chord, capo, up].join(), () => {
     let f = Y.midis(chord, capo).filter(m => m !== null).map(Pitch.hz); if (up) f = f.slice(-4).reverse();
     return Tones.strum(f, RATE, up ? .012 : .022, up ? 1.6 : 2.6);
   });
   const noteWave = midi => kept('n' + midi, () => Tones.note(Pitch.hz(midi), RATE, 2.2));
+  // sounds this page may need next, made one by one while nobody is waiting; leaving the page drops the rest
+  let ahead = 0;
+  function prepare(list) { clearTimeout(ahead); const next = () => { const job = list.shift(); if (job) { job(); ahead = setTimeout(next, 50); } }; ahead = setTimeout(next, 250); }
   const dark = m => m.el.forEach(e => e.classList.remove('hot'));
   function hush() { turn++; if (quiet) quiet(); quiet = null; cancelAnimationFrame(loop); if (live) live.marks.forEach(dark); live = null; root.querySelectorAll('.playing').forEach(b => b.classList.remove('playing')); }
   /* events: { at, wave, vol, cut, el } — cut stops the sound before it, el lights up while it sounds.
@@ -176,7 +179,7 @@ const Learn = (() => {
       page.innerHTML = `<div class="hero"><b>${k}</b><span>${pair(t(/m$/.test(k) ? 'minor' : 'major'))}</span></div>` +
         svg(350, 346, chordArt(k, 50, 40, 250, 270, true) + [...'EADGBE'].map((n, i) => word(50 + i * 50, 332, n, 16, DIM)).join('')) +
         `<p class="legend">${legend}</p><p class="legend"><span><em>×</em>${t('mute')}</span><span><em>○</em>${t('open')}</span></p>` + btnHear(t('hear'));
-      on('#hear', e => chime(k, 0, e));
+      on('#hear', e => chime(k, 0, e)); prepare([() => strumWave(k, 0, false)]);
     },
     strum() {
       const q = low.matches, len = q ? 22 : 44;                       // a phone on its side: shorter arrows, so all three patterns fit
@@ -187,10 +190,10 @@ const Learn = (() => {
         `${seg(t('speed').map((s, i) => [i, s]), keep.bpm, 'bpm')}<div class="go"><span id="shape" aria-hidden="true"></span><button class="btn main big" id="hear" type="button">${SPK}${STOP}<span class="a">${t('hear')}</span><span class="b">${t('stop')}</span></button></div></div>`;
       const shape = () => { $('shape').innerHTML = svg(104, 112, chordArt(keep.strum, 22, 28, 60, 70)); on('[data-k]', e => pickChord(e.dataset.k)); dock.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === keep.strum)); };
       // while it plays, the new chord comes in on the next strum that can still be made ready, and the pattern goes on from there
-      const pickChord = k => { keep.strum = k; shape(); if (!live) return go(0); const [half, first] = live.tag; let n = Math.ceil((live.time() + .2) / half); while (Y.STRUMS[keep.pat][(first + n) % 8] === '_') n++; go((first + n) % 8, n * half); };
+      const pickChord = k => { keep.strum = k; shape(); strumWave(k, 0, false); strumWave(k, 0, true); if (!live) return go(0); const [half, first] = live.tag; let n = Math.ceil((live.time() + Math.max(.1, out.lag + .08)) / half); while (Y.STRUMS[keep.pat][(first + n) % 8] === '_') n++; go((first + n) % 8, n * half); };
       const go = (from, join) => { const half = 60 / [60, 80, 100][keep.bpm] / 2, pat = Y.STRUMS[keep.pat], els = [...page.querySelectorAll(`.pat[data-p="${keep.pat}"] .slot`)];
-        const ev = []; for (let n = 0; n < 32; n++) { const k = (from + n) % 8, ch = pat[k]; ev.push(ch === '_' ? { at: n * half, el: els[k] } : { at: n * half, el: els[k], cut: true, vol: ch === 'U' ? .6 : k % 4 ? .8 : 1, wave: strumWave(keep.strum, 0, ch === 'U') }); } play(ev, $('hear'), 32 * half, join, [half, from]); warm(); };
-      const warm = () => { const [k, up] = Object.keys(Y.CHORDS).flatMap(k => [[k, false], [k, true]]).find(([k, up]) => !cache[[k, 0, up].join()]) || []; if (k) setTimeout(() => { strumWave(k, 0, up); warm(); }, 60); };       // the other chords, worked out little by little so a change is quick
+        const ev = []; for (let n = 0; n < 32; n++) { const k = (from + n) % 8, ch = pat[k]; ev.push(ch === '_' ? { at: n * half, el: els[k] } : { at: n * half, el: els[k], cut: true, vol: ch === 'U' ? .6 : k % 4 ? .8 : 1, wave: strumWave(keep.strum, 0, ch === 'U') }); } play(ev, $('hear'), 32 * half, join, [half, from]); };
+      prepare([keep.strum, ...Object.keys(Y.CHORDS)].flatMap(k => [() => strumWave(k, 0, false), () => strumWave(k, 0, true)]));       // so a change is quick
       shape();
       on('.pat', e => { keep.pat = +e.dataset.p; page.querySelectorAll('.pat').forEach(x => x.setAttribute('aria-pressed', x === e)); go(0); });
       pick('bpm', v => { keep.bpm = +v; root.querySelectorAll('[data-name=bpm] .chip').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === v)); });
@@ -211,15 +214,19 @@ const Learn = (() => {
       on('#hear', e => play(Y.TAB.map(([s, f], k) => ({ at: k * .6, wave: noteWave(Y.OPEN[6 - s] + f), vol: .8, cut: true, el: els[k] })).concat({ at: 2.7, cut: true, el: els[4], wave: kept('tab', () => Tones.strum(Y.TAB.map(([s, f]) => Pitch.hz(Y.OPEN[6 - s] + f)), RATE, .004, 2.6)) }), e, 5));
     },
     notes() {
+      const face = (x, y, n, f, h) => `<circle class="lit" cx="${x}" cy="${y}" r="${h ? 18 : 15.5}" fill="${h ? BR : f ? '#3f2b20' : '#241710'}" stroke="${h ? BR : '#7d6552'}" stroke-width="1.4"/>` + word(x, y, n, h ? 18 : 14.5, h ? DK : '#d9c7b4', h ? 800 : 600);
       const X = i => 62 + i * 54, q = 45.5, top = 62; let o = box(40, top, 314, q * 12, 8, '#2f1f16');
       for (let f = 1; f <= 12; f++) o += line(40, top + q * f, 354, top + q * f, EDGE, f === 12 ? 4 : 2.4) + word(16, top + q * (f - .5), f, 13, [3, 5, 7, 9, 12].includes(f) ? INK : '#8b7463');
       [3, 5, 7, 9].forEach(f => { o += dot(X(2.5), top + q * (f - .5), 6, EDGE); }); [1.5, 3.5].forEach(k => { o += dot(X(k), top + q * 11.5, 6, EDGE); });
       for (let i = 0; i < 6; i++) o += line(X(i), top, X(i), top + q * 12, hue(i), TH[i] * .8, 'opacity=".7"');
       o += box(38, top - 7, 318, 8, 3, INK);
       for (let i = 0; i < 6; i++) for (let f = 0; f <= 12; f++) { const n = Y.name(Y.OPEN[i] + f); if (n.length > 1) continue; const x = X(i), y = f ? top + q * (f - .5) : 27, h = n === keep.note;
-        o += `<g class="slot tap" data-m="${Y.OPEN[i] + f}" data-n="${n}">` + dot(x, y, 22, 'transparent') + `<circle class="lit" cx="${x}" cy="${y}" r="${h ? 18 : 15.5}" fill="${h ? BR : f ? '#3f2b20' : '#241710'}" stroke="${h ? BR : '#7d6552'}" stroke-width="1.4"/>` + word(x, y, n, h ? 18 : 14.5, h ? DK : '#d9c7b4', h ? 800 : 600) + '</g>'; }
+        o += `<g class="slot tap" data-m="${Y.OPEN[i] + f}" data-n="${n}">` + dot(x, y, 22, 'transparent') + face(x, y, n, f, h) + '</g>'; }
       page.innerHTML = `<div class="round-chips">${[...'CDEFGAB'].map(n => `<button type="button" data-n="${n}" aria-pressed="${n === keep.note}">${n}</button>`).join('')}</div>${svg(370, top + q * 12 + 6, o)}<p class="note mid ic">${SPK}${t('tapNote')}</p>`;
-      const set = n => { keep.note = n; const y = root.scrollTop; hush(); render(false); root.scrollTop = y; };
+      // only the notes that change are drawn again, not the whole neck
+      const set = n => { hush(); const was = keep.note; keep.note = n; page.querySelectorAll('.tap').forEach(e => { const m = e.dataset.n; if (m !== was && m !== n) return; const c = e.firstElementChild, x = +c.getAttribute('cx'), y = +c.getAttribute('cy');
+        while (c.nextSibling) c.nextSibling.remove(); c.insertAdjacentHTML('afterend', face(x, y, m, y > top ? 1 : 0, m === n)); });
+        page.querySelectorAll('.round-chips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === n)); };
       on('.round-chips button', e => set(e.dataset.n));
       on('.tap', e => { const m = e.dataset.m; if (e.dataset.n !== keep.note) set(e.dataset.n); pluck(+m, page.querySelector(`[data-m="${m}"]`)); });
     },
@@ -266,7 +273,7 @@ const Learn = (() => {
     $('learn-title').textContent = p === 'home' ? t('learn') : p === 'chord' ? '' : t(p)[0];
     if (p !== 'home' && p !== 'chord' && en(EN[p])) $('learn-title').insertAdjacentHTML('beforeend', en(EN[p]));
     $('learn-back').setAttribute('aria-label', t('back'));
-    dock.innerHTML = ''; root.dataset.p = p; draw[p](arg);
+    clearTimeout(ahead); dock.innerHTML = ''; root.dataset.p = p; draw[p](arg);
     // on wide screens the eight pages stay listed at the left
     toc.innerHTML = p === 'home' ? '' : `<div><button type="button" class="round" id="toc-back" aria-label="${t('back')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg></button><b>${t('learn')}</b></div>` +
       ORDER.map((k, i) => `<button type="button" data-go="${k}" data-swap="1" ${k === (p === 'chord' ? 'chords' : p) ? 'aria-current="page"' : ''}><i>${i + 1}</i><span><b>${t(k)[0]}</b>${lang === 'zh' ? `<small lang="en">${EN[k]}</small>` : ''}</span></button>`).join('');

@@ -10,6 +10,7 @@ test('every file the page and the worker name exists', () => {
 test('page files carry the newest release number', () => {
   const v = app.match(/v: '([\d.]+)'/)[1];
   for (const m of html.matchAll(/\?v=([\d.]+)"/g)) assert.equal(m[1], v);
+  assert.equal(sw.match(/VERSION = '([\d.]+)'/)[1], v);       // the app opens from the saved copy of this version
 });
 test('all three languages say the same things', () => {
   const T = new Function(app.match(/const T = \{[\s\S]*?\n\};/)[0] + 'return T')();

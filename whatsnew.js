@@ -21,7 +21,8 @@
    WhatsNew.offerUpdate(apply)  bar: "A new version is available [Update now] [Later]"
    WhatsNew.watch({ apply })  for apps without their own update check: looks
      for a newer index.html on open, on return to the screen and every 15
-     minutes, and offers it with offerUpdate. */
+     minutes, and offers it with offerUpdate. newer: () => a promise of true or
+     false, for an app that knows a better way to tell. */
 (function () {
   'use strict';
 
@@ -148,7 +149,14 @@
       if (!navigator.serviceWorker) return go();
       navigator.serviceWorker.getRegistration().then(function (reg) {
         if (!reg) return go();
-        reg.update().catch(function () {}).then(function () { setTimeout(go, 600); });
+        // the app opens from its saved copy, so wait until the new copy is complete and in charge
+        var left = false, leave = function () { if (!left) { left = true; go(); } };
+        setTimeout(leave, 8000);
+        reg.update().catch(function () {}).then(function () {
+          var w = reg.installing || reg.waiting;
+          if (!w) return setTimeout(leave, 100);
+          w.addEventListener('statechange', function () { if (w.state === 'activated' || w.state === 'redundant') leave(); });
+        });
       }, go);
     } catch (e) { go(); }
   }
@@ -163,10 +171,10 @@
     function check() {
       if (busy || offered || document.hidden || !isFinite(running)) return;
       busy = true;
-      fetch(opts.url || './', { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+      (opts.newer ? opts.newer() : fetch(opts.url || './', { method: 'HEAD', cache: 'no-store' }).then(function (r) {
         var live = Date.parse(r.ok ? r.headers.get('Last-Modified') : '');
-        if (isFinite(live) && live - running >= 1000) { offered = true; offerUpdate(opts.apply); }
-      }).catch(function () { /* offline: try again later */ }).then(function () { busy = false; });
+        return isFinite(live) && live - running >= 1000;
+      })).then(function (yes) { if (yes) { offered = true; offerUpdate(opts.apply); } }).catch(function () { /* offline: try again later */ }).then(function () { busy = false; });
     }
     setTimeout(check, 3000);
     document.addEventListener('visibilitychange', check);

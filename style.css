@@ -72,8 +72,10 @@ body[data-state=ok] #solo{background:rgba(6,28,17,.45);color:var(--ink)}
 body[data-state=off] #read,body[data-state=wait] #read{opacity:0;visibility:hidden}
 body:not([data-state=off]):not([data-state=wait]) #start{opacity:0;visibility:hidden}
 /* listening, nothing heard yet: the button becomes a quiet, breathing mark */
-body[data-state=wait] #go{pointer-events:none;background:rgba(230,172,78,.14);color:var(--brass);box-shadow:0 0 0 12px rgba(230,172,78,.05);animation:breathe 2.2s ease-in-out infinite}
-@keyframes breathe{50%{box-shadow:0 0 0 26px rgba(230,172,78,.05)}}
+body[data-state=wait] #go{position:relative;pointer-events:none;background:rgba(230,172,78,.095);color:var(--brass);box-shadow:none}
+/* the ring only grows and shrinks, which the phone's graphics chip does by itself while the tuner listens */
+body[data-state=wait] #go::before{content:"";position:absolute;inset:-12px;border-radius:50%;background:rgba(230,172,78,.05);will-change:transform;animation:breathe 2.2s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.17)}}
 
 #neck{position:relative;overflow:hidden;flex:1 1 0;min-height:0;display:flex;flex-direction:column;width:min(100%,460px);margin:0 auto;padding:0 14px calc(var(--b) + 14px)}
 #strings{flex:1;min-height:0;width:100%;height:0;display:block}
@@ -195,7 +197,7 @@ dialog[open]{animation:up .25s ease}
 @media (min-aspect-ratio:6/5) and (min-width:520px){
   body{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);background:radial-gradient(90% 90% at 40% 30%,var(--bg2),var(--bg) 76%)}
   header{grid-column:1/-1}
-  body .wn-bar{top:calc(var(--t) + 8px);bottom:auto;left:calc(var(--l) + 124px);right:calc(var(--r) + 124px)}     /* the update notice: not over the strings */
+  body .wn-bar{top:calc(var(--t) + 4px);bottom:auto;padding-top:6px;padding-bottom:6px;left:calc(var(--l) + 124px);right:calc(var(--r) + 124px)}     /* the update notice: not over the strings */
   main{margin-left:var(--l)} #neck{width:100%;max-width:640px;height:100%;justify-self:center;padding:4px calc(var(--r) + 14px) calc(var(--b) + 10px) 14px}
   #page,#learn[data-p=home] #page,#learn[data-p=chords] #page{width:min(100%,calc(1000px + var(--l) + var(--r)));padding-left:max(20px,calc(var(--l) + 10px));padding-right:max(20px,calc(var(--r) + 10px))}
   .cards{grid-template-columns:repeat(4,1fr)}

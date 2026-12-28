@@ -2,6 +2,10 @@
 'use strict';
 const APP_URL = 'https://bryanwoo988.github.io/GuitarTuner/';
 const RELEASES = [
+  { v: '1.5.0', date: '2026-12-28', at: '2026-12-28T01:27:00Z', notes: {
+    zh: ['更快：打开、认弦、指针和声音都少等', '来电话或麦克风断了，会请你再点一下，不会没有反应'],
+    en: ['Faster: less waiting to open, name a string, move the needle and play a sound', 'If a call cuts the microphone off, it asks for a tap instead of going deaf'],
+    ms: ['Lebih pantas: kurang menunggu untuk buka, kenal tali, jarum dan bunyi', 'Jika panggilan memutuskan mikrofon, ia minta satu tekanan dan tidak terus diam'] } },
   { v: '1.4.1', date: '2026-12-27', at: '2026-12-27T12:06:00Z', notes: {
     zh: ['新增「只听标准音」开关：开了，点一下弦就出声；关了，照常调音', '手机横放、iPad 和电脑都有自己的排法'],
     en: ['New switch, Notes only: on, one tap on a string plays its note; off, tune as usual', 'Phone on its side, iPad and computer each have their own layout'],
@@ -45,6 +49,7 @@ const T = {
     peg: (n, l) => `Dengar tali ${n} sahaja, ${l}`, share: 'Kongsi aplikasi ini', scan: 'Imbas kod QR ini dengan kamera telefon untuk membuka aplikasi.', wa: 'Kongsi melalui WhatsApp', copy: 'Salin pautan', copied: 'Disalin', more: 'Cara lain',
     rel: 'Apa yang baharu', priv: 'Bunyi dianalisis dalam peranti ini sahaja. Tiada rakaman atau muat naik.', msg: 'Penala gitar: petik satu tali dan terus nampak rendah atau tinggi.' },
 };
+const GLIDE = 32;                                   // ms: how fast the needle follows
 const IN_TUNE = 3, OUT_AGAIN = 5, HOLD_MS = 2500, DONE_MS = 450, OFF_MS = 300;   // cents, cents, how long a reading stays, how long it must stay true, or stay off
 const $ = id => document.getElementById(id), body = document.body, S = Pitch.STRINGS;
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
@@ -65,10 +70,10 @@ let hint = 'start', locked = null, active = null, solo = false;
 S.forEach((s, i) => {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'peg'; b.innerHTML = '<i>' + s.name + '</i>';
-  b.onclick = () => { if (tone.long) { tone.long = false; if (tone.due !== null) playTone(tone.due); return; } if (solo) return playTone(i); stopTone(); setLock(locked === i ? null : i); if (!mic.on) startMic(); };
-  // a short tap listens for this string only; holding it plays the string's right note
-  b.onpointerdown = () => { tone.long = false; tone.due = null; clearTimeout(tone.wait); tone.down = true; tone.wait = setTimeout(() => { tone.long = true; playTone(i); }, 380); };
-  b.onpointerup = () => { clearTimeout(tone.wait); tone.down = false; if (tone.due !== null) playTone(tone.due); };   // iPhone may only allow sound once the finger lifts
+  b.onclick = e => { if (tone.long) { tone.long = false; again(); return; } if (solo) { if (!e.detail) playTone(i); else again(); return; } stopTone(); setLock(locked === i ? null : i); if (!mic.on) startMic(); };
+  // a short tap listens for this string only; holding it plays the string's right note. With notes only, it plays as the finger lands
+  b.onpointerdown = () => { tone.long = false; tone.due = null; clearTimeout(tone.wait); tone.down = true; if (solo) return playTone(i); tone.wait = setTimeout(() => { tone.long = true; playTone(i); }, 380); setTimeout(() => wave(i)); };
+  b.onpointerup = () => { clearTimeout(tone.wait); tone.down = false; again(); };   // iPhone may only allow sound once the finger lifts
   b.onpointercancel = b.onpointerleave = () => { clearTimeout(tone.wait); tone.down = false; };
   b.oncontextmenu = e => e.preventDefault();
   $('pegs').appendChild(b);
@@ -80,15 +85,19 @@ function setLock(i) {
   $('auto').setAttribute('aria-pressed', i === null);
   if (mic.on) state('wait');
 }
+const put = (id, s) => { const e = $(id); if (e.textContent !== s) e.textContent = s; };       // the page is only touched when something is different
+let stated = '';
 function state(s) {
-  if (body.dataset.state !== s) body.dataset.state = s;
+  wake();
   if (s === 'off' || s === 'wait') { body.classList.remove('held'); mark(null); }
+  if (s === 'wait') hint = 'wait';
+  const now = [s, solo, hint, lang].join(); if (now === stated && body.dataset.state === s) return; stated = now;
+  if (body.dataset.state !== s) body.dataset.state = s;
   $('go').tabIndex = s === 'off' && !solo ? 0 : -1;
   $('read').setAttribute('aria-hidden', s === 'off' || s === 'wait');
-  if (s === 'wait') hint = 'wait';
   $('hint').textContent = solo ? '' : t(hint);
 }
-function mark(i) { if (active !== i) { active = i; pegs.forEach((p, k) => p.classList.toggle('on', k === i)); } }
+function mark(i) { if (active !== i) { active = i; wake(); pegs.forEach((p, k) => p.classList.toggle('on', k === i)); } }
 function speak() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-t]').forEach(n => { n.textContent = t(n.dataset.t); });
@@ -108,9 +117,7 @@ const tracker = new Pitch.Tracker();
 let shown = null, okSince = 0, offSince = 0, rung = false, deaf = 0, needle = 0, target = 0, energy = 0, said = '';
 function paintWords(st, c, i) {
   const r = Math.round(c);
-  $('letter').textContent = S[i].name; $('num').textContent = t('str')(S[i].n);
-  $('word').textContent = t(st);
-  $('cents').textContent = st === 'ok' ? '' : (r > 0 ? '+' : '−') + Math.abs(r);
+  put('letter', S[i].name); put('num', t('str')(S[i].n)); put('word', t(st)); put('cents', st === 'ok' ? '' : (r > 0 ? '+' : '−') + Math.abs(r));
   const line = `${t('str')(S[i].n)} ${S[i].name}: ${t(st)}`;
   if (line !== said) { said = line; $('live').textContent = line; }
 }
@@ -128,7 +135,7 @@ function show(freq, now) {
     else if (now - offSince > OFF_MS) { rung = false; pegs[i].classList.remove('done'); }
   }
   shown = { i, c, state: st, at: now };
-  target = Math.max(-54, Math.min(54, c));
+  target = Math.max(-54, Math.min(54, c)); wake();
   body.classList.remove('held'); state(st); mark(i); paintWords(st, c, i);
 }
 
@@ -139,7 +146,7 @@ function show(freq, now) {
 const DEAF_MS = 800;
 function ding(now) {
   deaf = now + DEAF_MS;
-  try { sound(mic.ctx, Tones.ding(mic.ctx.sampleRate)); } catch (e) {}
+  try { sound(mic.ctx, mic.ding = mic.ding || Tones.ding(mic.ctx.sampleRate)); } catch (e) {}
 }
 function sound(c, w) {                             // through the microphone's own sound engine, while it is on
   const b = c.createBuffer(1, w.length, c.sampleRate), n = c.createBufferSource(), v = c.createGain();
@@ -149,14 +156,16 @@ function sound(c, w) {                             // through the microphone's o
 /* With the microphone off, sounds go through the page's <audio>, the way a song would. On an iPhone
    the silent switch mutes the sound engine (Web Audio) when the microphone is off, and that engine can
    also fall silent after the microphone has been on, with its clock still running. */
-const RATE = 44100, out = { els: [$('out'), $('out2')], now: 0, urls: [], id: 0, over: null, lag: .04 };
+const RATE = 22050, out = { els: [$('out'), $('out2')], now: 0, urls: [], id: 0, over: null, lag: .04 };
 out.els.forEach((el, k) => { el.onpause = el.onended = () => { const f = out.over; if (f && k === out.now && el.paused) { out.over = null; f(); } }; });       // it ended, or the phone stopped it
-document.addEventListener('click', () => out.els.forEach(el => el.load()), { once: true, capture: true });       // a first tap lets them play later, when a long press has no tap of its own yet
-/* join: a time in the sound now playing. The new one is made ready in the second <audio> and takes over right there, so the beat goes on. */
+document.addEventListener('click', () => out.els.forEach(el => { if (el.paused) el.load(); }), { once: true, capture: true });       // a first tap lets them play later, when a long press has no tap of its own yet
+/* A sound that will be played again keeps its file (wave.url), so the next press has nothing left to make.
+   join: a time in the sound now playing. The new one is made ready in the second <audio> and takes over right there, so the beat goes on. */
+const fileOf = wave => URL.createObjectURL(new Blob([Tones.wav(wave, RATE)], { type: 'audio/wav' }));
 function playOut(wave, over, join) {
   const id = ++out.id, was = out.els[out.now], k = join === undefined ? out.now : 1 - out.now, el = out.els[k], old = out.urls[k], mine = () => id === out.id;
   out.over = null; if (join !== undefined) el.pause();
-  el.src = out.urls[k] = URL.createObjectURL(new Blob([Tones.wav(wave, RATE)], { type: 'audio/wav' }));
+  el.src = wave.url || (out.urls[k] = fileOf(wave)); if (wave.url) out.urls[k] = null;
   if (old) URL.revokeObjectURL(old);
   const start = () => { let t0 = performance.now(); const from = el.currentTime; el.oncanplay = () => { t0 = performance.now(); }; return el.play().then(() => {
     if (!mine()) return;
@@ -177,25 +186,33 @@ function playOut(wave, over, join) {
 
 /* ---------- the right note ----------
    While the phone plays, the tuner does not listen at all, or it would tune the phone. */
-const tone = { i: null, due: null, long: false, down: false, wait: 0, quiet: null, end: 0, waves: {} };
+const tone = { i: null, due: null, refused: false, coming: false, long: false, down: false, wait: 0, quiet: null, end: 0, waves: {} };
+function wave(i) {
+  const rate = mic.ctx ? mic.ctx.sampleRate : RATE, key = i + ':' + rate;
+  let w = tone.waves[key]; if (!w) { w = tone.waves[key] = Tones.note(S[i].freq, rate); if (!mic.ctx) w.url = fileOf(w); }
+  return w;
+}
+// the six notes, made one by one while nothing else is going on
+function warm(i = 0) { if (i < 6 && !mic.ctx) { wave(i); setTimeout(warm, 40, i + 1); } }
+const again = () => { if (tone.due !== null && tone.refused) playTone(tone.due); };
+let asked = 0;
 function playTone(i) {
-  const c = mic.ctx, rate = c ? c.sampleRate : RATE, key = i + ':' + rate, wave = tone.waves[key] = tone.waves[key] || Tones.note(S[i].freq, rate);
+  const c = mic.ctx, w = wave(i), me = ++asked;
   const begin = quiet => {
     if (tone.due !== i) return quiet();
     stopTone();
-    Object.assign(tone, { i, quiet, end: performance.now() + 4000 }); deaf = Infinity; shown = null; rung = false; target = 0; tracker.reset();
-    state('play'); mark(i); $('letter').textContent = S[i].name; $('num').textContent = t('str')(S[i].n);
-    $('word').textContent = t('play'); $('cents').textContent = '';
+    Object.assign(tone, { i, quiet, coming: false, end: performance.now() + 4000 }); deaf = Infinity; shown = null; rung = false; target = 0; tracker.reset();
+    state('play'); mark(i); put('letter', S[i].name); put('num', t('str')(S[i].n)); put('word', t('play')); put('cents', '');
   };
-  tone.due = i;
-  if (!c) { const p = playOut(wave, stopTone); p.ready.then(() => begin(p.stop), () => {}); }      // refused: still due, so lifting the finger tries again
-  else if (c.state === 'running') begin(sound(c, wave)); else c.resume().then(() => { if (tone.due === i) begin(sound(c, wave)); }, () => {});
+  tone.due = i; tone.refused = false; tone.coming = true;
+  if (!c) { const p = playOut(w, stopTone); p.ready.then(() => begin(p.stop), () => { if (me === asked) { tone.refused = true; tone.coming = false; } }); }      // refused: still due, so lifting the finger tries again
+  else if (c.state === 'running') begin(sound(c, w)); else { tone.refused = true; c.resume().then(() => { if (tone.due === i) begin(sound(c, w)); }, () => {}); }
 }
 function stopTone() {
-  tone.due = null;
+  tone.due = null; tone.coming = false;
   if (tone.i === null) return;
   try { tone.quiet(); } catch (e) {}
-  tone.i = null; deaf = performance.now() + 500; energy = 0;
+  tone.i = null; deaf = performance.now() + 500; energy = 0; wake();
   if (body.dataset.state === 'play') { hint = mic.on ? 'wait' : 'start'; state(mic.on ? 'wait' : 'off'); }
 }
 
@@ -206,7 +223,7 @@ function setSolo(on, listen) {
   tone.due = null; clearTimeout(tone.wait); stopTone(); solo = on;
   body.classList.toggle('solo', on); $('solo').setAttribute('aria-checked', on); $('auto').disabled = $('go').disabled = on;
   hint = 'start'; setLock(null);
-  if (on) { mic.want = false; if (mic.on) stopMic('start'); }
+  if (on) { mic.want = false; if (mic.on) stopMic('start'); setTimeout(warm); }
   speak(); if (!mic.on) state('off');
   if (!on && listen) startMic();
 }
@@ -214,33 +231,42 @@ function setSolo(on, listen) {
 /* ---------- strings that move with the sound ---------- */
 const cv = $('strings'), g = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const THICK = [5.2, 4.4, 3.6, 2.8, 2.1, 1.6];
-let W = 0, H = 0;
+let W = 0, H = 0, gw = 0, drawn = '', fades = {};
 function size() {
-  const r = cv.getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1);
-  W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); g.setTransform(d, 0, 0, d, 0, 0);
+  const r = cv.getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1), w = Math.round(r.width * d), h = Math.round(r.height * d);
+  gw = $('gauge').clientWidth; wake();
+  if (w === cv.width && h === cv.height && W) return;
+  W = r.width; H = r.height; cv.width = w; cv.height = h; g.setTransform(d, 0, 0, d, 0, 0); drawn = ''; fades = {};
 }
-function drawStrings(now) {
-  if (!W || !H) return;
-  g.clearRect(0, 0, W, H);
-  const step = W / 6, fat = Math.max(1, Math.min(1.5, W / 460)), ok = body.dataset.state === 'ok';
-  const fade = g.createLinearGradient(0, 0, 0, H * .35), bronze = ok ? '190,235,205' : '214,160,96', steel = ok ? '225,250,235' : '232,224,214';
-  const col = i => (i < 4 ? bronze : steel);
-  for (let i = 0; i < 6; i++) {
-    const x = step * (i + .5), on = i === active, amp = on && !still ? Math.min(11, 2 + energy * 90) * Math.min(1, energy * 60) : 0;
-    const paint = (rgb, al) => { const f = g.createLinearGradient(0, 0, 0, H * .4); f.addColorStop(0, `rgba(${rgb},0)`); f.addColorStop(1, `rgba(${rgb},${al})`); return f; };
+function paint(rgb, al) {                          // a string's colour, coming out of the dark at the top; made once per size
+  const key = rgb + al; if (fades[key]) return fades[key];
+  const f = g.createLinearGradient(0, 0, 0, H * .4); f.addColorStop(0, `rgba(${rgb},0)`); f.addColorStop(1, `rgba(${rgb},${al})`); return (fades[key] = f);
+}
+function drawStrings(now) {                        // true while a string is moving
+  if (!W || !H) return false;
+  const ok = body.dataset.state === 'ok', amp = active === null || still ? 0 : Math.min(11, 2 + energy * 90) * Math.min(1, energy * 60), moving = amp > .3;
+  const look = [ok, active, moving].join(), all = look !== drawn;
+  if (!all && !moving) return false;               // the same picture as last time
+  drawn = look;
+  const step = W / 6, fat = Math.max(1, Math.min(1.5, W / 460)), bronze = ok ? '190,235,205' : '214,160,96', steel = ok ? '225,250,235' : '232,224,214';
+  g.lineCap = 'butt';
+  if (all) g.clearRect(0, 0, W, H); else g.clearRect(step * active, 0, step, H);       // only the string that moves
+  for (let i = all ? 0 : active; i < (all ? 6 : active + 1); i++) {
+    const x = step * (i + .5), on = i === active, rgb = i < 4 ? bronze : steel;
     const curve = off => { g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(x + off * 2, H / 2, x, H); g.stroke(); };
-    g.lineWidth = THICK[i] * fat; g.lineCap = 'butt';
-    if (amp > .3) {
-      for (let k = -3; k <= 3; k++) { g.strokeStyle = paint(col(i), .17); curve(amp * k / 3); }
-      g.strokeStyle = paint(col(i), .95); curve(amp * Math.sin(now * .055));
-    } else { g.strokeStyle = paint(col(i), on ? 1 : active === null ? .75 : .38); curve(0); }
+    g.lineWidth = THICK[i] * fat;
+    if (on && moving) {
+      g.strokeStyle = paint(rgb, .17); for (let k = -3; k <= 3; k++) curve(amp * k / 3);
+      g.strokeStyle = paint(rgb, .95); curve(amp * Math.sin(now * .055));
+    } else { g.strokeStyle = paint(rgb, on ? 1 : active === null ? .75 : .38); curve(0); }
   }
+  return moving;
 }
 
 /* ---------- microphone ---------- */
 const mic = { on: false, busy: false, want: false, ctx: null, stream: null, an: null, buf: null, awake: null };
 async function startMic() {
-  if (mic.busy) mic.want = true;
+  if (mic.busy) { mic.want = true; if (mic.early) mic.early.resume().catch(() => {}); }       // an iPhone starts sound inside a tap only, and this is the tap
   if (mic.on || mic.busy) return;
   stopTone();
   mic.busy = true; mic.want = true;
@@ -248,17 +274,17 @@ async function startMic() {
   try {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw { name: 'NotFoundError' };
     ctx = new (window.AudioContext || window.webkitAudioContext)();        // made inside the tap: iPhone needs that
-    ctx.resume().catch(() => {});
+    mic.early = ctx; ctx.resume().catch(() => {});
     // phones "improve" speech by cutting out steady tones, and a guitar string is one, so all of that goes off
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 900))]);
     if (ctx.state !== 'running') throw { name: 'Asleep' };
     const an = ctx.createAnalyser(), mute = ctx.createGain();
-    an.fftSize = 8192; mute.gain.value = 0;
+    an.fftSize = ctx.sampleRate > 64000 ? 16384 : ctx.sampleRate < 32000 ? 4096 : 8192; mute.gain.value = 0;
     ctx.createMediaStreamSource(stream).connect(an); an.connect(mute); mute.connect(ctx.destination);
-    Object.assign(mic, { on: true, ctx, stream, an, buf: new Float32Array(an.fftSize) });
+    Object.assign(mic, { on: true, heard: false, ctx, stream, an, buf: new Float32Array(an.fftSize) });
     stream.getAudioTracks()[0].addEventListener('ended', () => { if (mic.stream === stream) stopMic('start'); });
-    tracker.reset(); shown = null; deaf = 0; state('wait'); keepAwake();
+    tracker.reset(); shown = null; deaf = stuck = blank = 0; state('wait'); keepAwake();
     if (document.hidden) stopMic('start', true); else if (!mic.want) stopMic('start');       // the book was opened meanwhile
   } catch (e) {
     if (stream) stream.getTracks().forEach(k => k.stop());
@@ -267,18 +293,18 @@ async function startMic() {
     hint = e.name === 'Asleep' ? 'start' : /NotAllowed|Security/.test(e.name) ? 'deny' : /NotFound|Overconstrained/.test(e.name) ? 'none' : 'busy';
     state('off');
   }
-  mic.busy = false;
+  mic.busy = false; mic.early = null;
 }
 function stopMic(why, comeBack) {
   stopTone();
   if (mic.stream) mic.stream.getTracks().forEach(k => k.stop());
   if (mic.ctx) mic.ctx.close().catch(() => {});
   if (mic.awake) mic.awake.release().catch(() => {});
-  Object.assign(mic, { on: false, want: !!comeBack, ctx: null, stream: null, an: null, awake: null });
+  Object.assign(mic, { on: false, want: !!comeBack, ctx: null, stream: null, an: null, awake: null, ding: null });
   shown = null; energy = 0; hint = why; state('off');
 }
 async function keepAwake() {                      // both hands are on the guitar: the screen must not go dark
-  try { if (navigator.wakeLock) { const w = await navigator.wakeLock.request('screen'); if (mic.on) mic.awake = w; else w.release(); } } catch (e) {}
+  try { if (navigator.wakeLock) { const s = mic.stream, w = await navigator.wakeLock.request('screen'); if (mic.on && mic.stream === s && !mic.awake) mic.awake = w; else w.release(); } } catch (e) {}
 }
 // leaving the app lets go of the microphone; coming back picks it up again
 document.addEventListener('visibilitychange', () => {
@@ -286,30 +312,46 @@ document.addEventListener('visibilitychange', () => {
   else if (mic.want && !mic.on) startMic();
 });
 
-/* ---------- every frame ---------- */
-let lastHear = 0;
+/* ---------- every frame ----------
+   Runs while the microphone is on, a note sounds or something still moves, and rests otherwise. */
+let lastHear = 0, lastFrame = 0, going = 0, placed = null, stuck = 0, blank = 0;
+function wake() { if (!going) going = requestAnimationFrame(frame); }
 function frame(now) {
-  requestAnimationFrame(frame);
+  going = 0;
+  const dt = now - lastFrame < 200 ? now - lastFrame : 16; lastFrame = now;
   if (tone.i !== null) {
     energy = .1 * Math.exp((now - tone.end) / 2500 + .4);
-    if (tone.down && tone.end - now < 700) { tone.due = tone.i; playTone(tone.i); }       // still held: play it again
+    if (tone.down && !tone.coming && tone.end - now < 700) { tone.due = tone.i; playTone(tone.i); }       // still held: play it again
     else if (now > tone.end) stopTone();
-  } else if (mic.on && now < deaf) { if (shown) shown.at = now; energy *= .97; }
-  else if (mic.on && now - lastHear >= 32) {
-    lastHear = now;
-    if (mic.ctx.state !== 'running') mic.ctx.resume().catch(() => {});
-    mic.an.getFloatTimeDomainData(mic.buf);
-    const res = Pitch.detect(mic.buf, mic.ctx.sampleRate), f = tracker.push(res, now);
-    energy += ((res ? res.rms : 0) - energy) * .3;
+  } else if (mic.on && now < deaf) { if (shown) shown.at = now; energy *= Math.exp(-dt / 550); }
+  else if (mic.on && now - lastHear >= 15) {
+    const gap = Math.min(100, now - lastHear); lastHear = now;
+    if (!alive(now)) return;
+    const f = tracker.hear(mic.buf, mic.ctx.sampleRate, now);
+    energy += (tracker.rms - energy) * (1 - Math.exp(-gap / 90));
     if (f) show(f, now);
     else if (shown) {
       if (now - shown.at > HOLD_MS) { shown = null; state('wait'); }
-      else if (now - shown.at > 300) { body.classList.add('held'); }
+      else if (now - shown.at > 300) body.classList.add('held');
     }
   }
-  needle += (target - needle) * (still ? 1 : .24);
-  $('pick').style.transform = `translate(calc(-50% + ${(needle * 2.8 / 320 * $('gauge').clientWidth).toFixed(2)}px),0)`;
-  drawStrings(now);
+  needle = still || Math.abs(target - needle) < .02 ? target : needle + (target - needle) * (1 - Math.exp(-dt / GLIDE));
+  const x = (needle * 2.8 / 320 * gw).toFixed(2);
+  if (x !== placed) { placed = x; $('pick').style.transform = `translate(calc(-50% + ${x}px),0)`; }
+  const moving = drawStrings(now);
+  if (mic.on || tone.i !== null || moving || needle !== target) { if (!going) going = requestAnimationFrame(frame); }
+}
+/* Takes the newest sound. A phone call can leave the sound engine asleep, or the microphone handing over
+   nothing at all; without this the app would look as if it were listening and never hear a string again. */
+function alive(now) {
+  if (mic.ctx.state !== 'running') {
+    mic.ctx.resume().catch(() => {}); stuck = stuck || now;
+    if (now - stuck > 1500) { stopMic('start'); return false; }
+  } else stuck = 0;
+  mic.an.getFloatTimeDomainData(mic.buf);
+  const track = mic.stream.getAudioTracks()[0], some = mic.buf.some(v => v !== 0); mic.heard = mic.heard || some;       // some microphones do hand over pure silence between sounds, so that alone means nothing once they have worked
+  if (stuck || some || mic.heard && !track.muted) blank = 0; else { blank = blank || now; if (now - blank > 3000) { stopMic('busy'); return false; } }
+  return true;
 }
 
 /* ---------- buttons ---------- */
@@ -330,11 +372,12 @@ $('more').onclick = () => { if (navigator.share) navigator.share({ title: docume
 
 /* ---------- start ---------- */
 setLock(null); speak(); state('off'); size();
-addEventListener('resize', size); if (window.ResizeObserver) new ResizeObserver(size).observe(cv);
-requestAnimationFrame(frame);
+addEventListener('resize', size); if (window.ResizeObserver) { const ro = new ResizeObserver(size); ro.observe(cv); ro.observe($('gauge')); }
+wake();
 const firstEver = !store('gtuner.opened'); store('gtuner.opened', '1');
 WhatsNew.init({ version: RELEASES[0].v, releases: RELEASES, key: 'gtuner.seenVersion', lang: () => lang, isNewUser: () => firstEver });
-WhatsNew.watch();
+// the saved copy only changes with the version number, so that is what tells whether there is something new
+WhatsNew.watch({ newer: () => fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(s => WhatsNew.cmp((s.match(/VERSION = '([\d.]+)'/) || [])[1], RELEASES[0].v) > 0) });
 window.LearnReady = false;
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 // already allowed before: start listening straight away

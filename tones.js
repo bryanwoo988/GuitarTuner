@@ -59,7 +59,7 @@
     var b = new ArrayBuffer(44 + d.length * 2), v = new DataView(b), str = function (at, s) { for (var i = 0; i < s.length; i++) v.setUint8(at + i, s.charCodeAt(i)); };
     str(0, 'RIFF'); v.setUint32(4, 36 + d.length * 2, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
     v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, d.length * 2, true);
-    for (var i = 0; i < d.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i])) * 32767, true);
+    for (var i = 0, w = new Int16Array(b, 44); i < d.length; i++) w[i] = Math.max(-1, Math.min(1, d[i])) * 32767;       // every phone and computer stores these low byte first, as a .wav does
     return b;
   }
   var api = { ding: ding, note: note, strum: strum, mix: mix, wav: wav };
